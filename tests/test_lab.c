@@ -279,24 +279,12 @@ static void probar_rdp(void)
 static void probar_respaldo(void)
 {
     const char *ruta = actions_last_backup();
-    FILE *f;
-    long tam;
 
-    printf("\n[5/5] Respaldo\n");
-    if (!ruta || !ruta[0]) {
-        fallo("respaldo creado", "no hay ruta");
-        return;
-    }
-    f = fopen(ruta, "rb");
-    if (!f) { fallo("respaldo legible", ruta); return; }
-    fseek(f, 0, SEEK_END);
-    tam = ftell(f);
-    fclose(f);
-    if (tam > 0) {
-        ok("respaldo creado y no vacio");
-        printf("      archivo: %s (%ld bytes)\n", ruta, tam);
+    printf("\n[5/5] Respaldo consumido tras deshacer\n");
+    if (ruta && ruta[0]) {
+        fallo("respaldo consumido al deshacer", "todavia queda una ruta activa");
     } else {
-        fallo("respaldo creado y no vacio", "0 bytes");
+        ok("el respaldo se consumio al deshacer");
     }
 }
 
@@ -329,6 +317,17 @@ static void probar_registro(void)
 
     if (actions_apply(&m, msg, sizeof(msg)) == 1) ok("aplicar tweak de registro");
     else fallo("aplicar tweak de registro", msg);
+
+    {
+        const char *ruta = actions_last_backup();
+        FILE *fb = (ruta && ruta[0]) ? fopen(ruta, "rb") : NULL;
+        if (fb) {
+            fclose(fb);
+            ok("respaldo creado para el tweak");
+        } else {
+            fallo("respaldo creado para el tweak", "no existe el archivo");
+        }
+    }
 
     if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, KEY_READ, &k) == ERROR_SUCCESS) {
         if (RegQueryValueExW(k, L"TestValue", NULL, &tipo, (LPBYTE)&leido, &sz) == ERROR_SUCCESS)

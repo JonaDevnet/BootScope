@@ -34,9 +34,9 @@ static const tweak_reg CATALOGO[] = {
       1, L"Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", L"TurnOffWindowsCopilot",
       0, 1, NULL, BS_RIESGO_SEGURO, 1 },
 
-    { "priv.widgets", "Ocultar Widgets",
-      "Apaga el panel de widgets del sistema.",
-      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"TaskbarDa",
+    { "priv.widgets", "Desactivar Widgets",
+      "Politica oficial AllowNewsAndInterests: apaga el panel de widgets.",
+      0, L"SOFTWARE\\Policies\\Microsoft\\Dsh", L"AllowNewsAndInterests",
       0, 0, NULL, BS_RIESGO_SEGURO, 1 },
 
     { "priv.recomendaciones", "Quitar recomendaciones del Inicio",

@@ -12,7 +12,7 @@ Cada fila es una entrada del catálogo (`src/core/tweaks.c`). Todos son
 |---|---|---|---|
 | `priv.cortana` | Desactiva Cortana | `HKLM\...\Windows Search\AllowCortana=0` | seguro |
 | `priv.copilot` | Quita el botón de Copilot | `HKCU\...\WindowsCopilot\TurnOffWindowsCopilot=1` | seguro |
-| `priv.widgets` | Oculta Widgets | `HKCU\...\Explorer\Advanced\TaskbarDa=0` | seguro |
+| `priv.widgets` | Desactiva Widgets | `HKLM\...\Dsh\AllowNewsAndInterests=0` | seguro |
 | `priv.recomendaciones` | Sin recomendaciones en Inicio | `...\Advanced\Start_IrisRecommendations=0` | seguro |
 | `priv.consejos` | Sin consejos de Windows | `...\ContentDeliveryManager\SoftLandingEnabled=0` | seguro |
 | `priv.apps.sugeridas` | Sin apps sugeridas | `...\SubscribedContent-338388Enabled=0` | seguro |

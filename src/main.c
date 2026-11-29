@@ -108,10 +108,16 @@ static void ruta_reporte(char *dst, size_t dstsz)
 
 static void consola(void)
 {
-    if (!AttachConsole(ATTACH_PARENT_PROCESS))
-        AllocConsole();
-    freopen("CONOUT$", "w", stdout);
-    freopen("CONOUT$", "w", stderr);
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD tipo = (h && h != INVALID_HANDLE_VALUE) ? GetFileType(h) : FILE_TYPE_UNKNOWN;
+
+    /* si la salida ya esta redirigida a un archivo o pipe, no la pisamos */
+    if (tipo == FILE_TYPE_UNKNOWN) {
+        if (!AttachConsole(ATTACH_PARENT_PROCESS))
+            AllocConsole();
+        freopen("CONOUT$", "w", stdout);
+        freopen("CONOUT$", "w", stderr);
+    }
     SetConsoleOutputCP(CP_UTF8);
 }
 
@@ -357,18 +363,21 @@ static int modo_consola(int argc, wchar_t **argv)
 {
     int i;
     const wchar_t *report = NULL;
-    int scan = 0, salir = 0, redact = 1;
+    const wchar_t *apply_id = NULL;
+    int scan = 0, salir = 0, redact = 1, undo = 0;
 
     for (i = 1; i < argc; i++) {
         if (!wcscmp(argv[i], L"--help") || !wcscmp(argv[i], L"-h")) {
             consola();
             printf("BootScope %s - analizador de arranque y estado de Windows\n\n", bs_version());
             printf("Uso: bootscope.exe [opciones]\n");
-            printf("  --scan            analiza e imprime un resumen\n");
-            printf("  --report [ruta]   analiza y escribe un JSON (por defecto junto al .exe)\n");
-            printf("  --no-redact       no oculta IPs ni datos del equipo en el JSON\n");
-            printf("  --version         version\n");
-            printf("  --help            esta ayuda\n\n");
+            printf("  --scan                  analiza e imprime un resumen\n");
+            printf("  --report [ruta]         analiza y escribe un JSON (por defecto junto al .exe)\n");
+            printf("  --apply-check <id>      aplica un chequeo por su id (requiere administrador)\n");
+            printf("  --undo-last             revierte el respaldo mas reciente\n");
+            printf("  --no-redact             no oculta IPs ni datos del equipo en el JSON\n");
+            printf("  --version               version\n");
+            printf("  --help                  esta ayuda\n\n");
             printf("Sin opciones abre la interfaz grafica.\n");
             return 1;
         }
@@ -382,6 +391,11 @@ static int modo_consola(int argc, wchar_t **argv)
             salir = 1;
             if (i + 1 < argc && argv[i + 1][0] != L'-') report = argv[++i];
         }
+        if (!wcscmp(argv[i], L"--apply-check")) {
+            salir = 1;
+            if (i + 1 < argc && argv[i + 1][0] != L'-') apply_id = argv[++i];
+        }
+        if (!wcscmp(argv[i], L"--undo-last")) { salir = 1; undo = 1; }
         if (!wcscmp(argv[i], L"--no-redact")) redact = 0;
     }
 
@@ -390,6 +404,38 @@ static int modo_consola(int argc, wchar_t **argv)
         char ruta[MAX_PATH * 2];
         consola();
         bs_scan(&m);
+
+        if (undo || apply_id) {
+            char msg[256];
+            int r;
+            if (undo) {
+                r = actions_undo(msg, sizeof(msg));
+                printf("undo: %d  %s\n", r, msg);
+            } else {
+                char id[64];
+                int encontrados = 0;
+                bs_u8(apply_id, id, sizeof(id));
+                for (int k = 0; k < m.n_items; k++)
+                    if (!strcmp(m.items[k].check_id, id)) {
+                        m.items[k].seleccionado = 1;
+                        encontrados++;
+                    }
+                if (!encontrados) {
+                    printf("no existe el chequeo '%s'\n", id);
+                    return 1;
+                }
+                r = actions_apply(&m, msg, sizeof(msg));
+                printf("apply: %d  %s\n", r, msg);
+                for (int k = 0; k < m.n_items; k++) {
+                    if (!m.items[k].seleccionado || m.items[k].accion == BS_ACT_NINGUNA)
+                        continue;
+                    printf("  %-44s -> %s\n", m.items[k].titulo,
+                           m.items[k].resultado[0] ? m.items[k].resultado : "?");
+                }
+            }
+            return 1;
+        }
+
         if (report) {
             bs_u8(report, ruta, sizeof(ruta));
         } else {
@@ -485,7 +531,7 @@ static int selftest(void)
 {
     char ruta[MAX_PATH], tmp[MAX_PATH];
     int fallos = 0, vistos[BS_TAB_COUNT];
-    int x, y;
+    int x, y, tab_prueba = -1;
 
     GetTempPathA(MAX_PATH, tmp);
     snprintf(ruta, sizeof(ruta), "%sbootscope-selftest.log", tmp);
@@ -501,7 +547,17 @@ static int selftest(void)
     if (getenv("BS_NOACTION"))
         st_log("modo BS_NOACTION: se simula un entorno sin items accionables\n");
 
-    st_log("componentes: %d   accionables: %d\n", g_model.n_items, contar_accionables());
+    {
+        for (int t = 1; t < BS_TAB_COUNT && tab_prueba < 0; t++) {
+            bs_cat c = (bs_cat)(t - 1);
+            int n = 0;
+            for (int i = 0; i < g_model.n_items; i++)
+                if (g_model.items[i].cat == c && g_model.items[i].accion != BS_ACT_NINGUNA) n++;
+            if (n > 0) tab_prueba = t;
+        }
+        st_log("componentes: %d   accionables: %d   pestana de prueba: %d\n",
+               g_model.n_items, contar_accionables(), tab_prueba);
+    }
 
     if (contar_accionables() == 0) {
         st_log("NOTA: este equipo no tiene items accionables (entorno limpio);\n"
@@ -523,8 +579,10 @@ static int selftest(void)
         st_log("pestanas alcanzables: %d/%d\n", alcanzadas, BS_TAB_COUNT);
     }
 
+    /* volver a la pestana con items accionables (el recorrido la cambio) */
+    if (tab_prueba > 0) g_ui.tab = tab_prueba;
+
     /* 2) checkbox de la tabla */
-    g_ui.tab = 2;              /* Servicios */
     g_ui.fila_sel = 0;
     for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
     frame_clic(60, 0);
@@ -555,7 +613,6 @@ static int selftest(void)
     }
 
     /* 4) boton Recomendados */
-    g_ui.tab = BS_TAB_RESUMEN;
     g_model.items[0].seleccionado = 0;
     for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
     g_ui.pedir_recomendados = 0;
@@ -613,24 +670,24 @@ static int selftest(void)
         st_log("OK: Exportar (%s)\n", g_ui.mensaje);
     } else { st_log("FAIL: el clic no llego a Exportar\n"); fallos++; }
 
-    /* 8) boton Marcar visibles en Servicios */
+    /* 8) boton Marcar visibles en la categoria de prueba */
     {
         int total_cat = 0, ok = 0;
-        g_ui.tab = 2;
+        bs_cat cat_prueba = (bs_cat)(g_ui.tab - 1);
         for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
         for (int i = 0; i < g_model.n_items; i++)
-            if (g_model.items[i].cat == BS_CAT_SERVICIOS &&
+            if (g_model.items[i].cat == cat_prueba &&
                 g_model.items[i].accion != BS_ACT_NINGUNA) total_cat++;
         frame_clic(60, 0);
         if (total_cat == 0) {
-            st_log("SKIP: Marcar visibles (sin servicios accionables)\n");
+            st_log("SKIP: Marcar visibles (sin items accionables)\n");
             ok = 1;
         } else {
             for (y = 430; y <= 560 && !ok; y += 4) {
                 frame_clic(315, y);
                 if (contar_seleccionados() == total_cat) ok = 1;
             }
-            if (ok) st_log("OK: Marcar visibles (%d servicios)\n", total_cat);
+            if (ok) st_log("OK: Marcar visibles (%d items)\n", total_cat);
             else { st_log("FAIL: Marcar visibles no selecciono los %d\n", total_cat); fallos++; }
         }
     }
@@ -638,7 +695,6 @@ static int selftest(void)
     /* 9) clic en una fila (no en el checkbox) tambien marca */
     {
         int antes, despues = 0;
-        g_ui.tab = 2;
         for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
         frame_clic(60, 0);
         antes = contar_seleccionados();
@@ -756,6 +812,10 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     ReleaseDC(hwnd, g_dc);
     return 0;
 }
+
+
+
+
 
 
 

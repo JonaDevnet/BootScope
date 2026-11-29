@@ -342,7 +342,13 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
     }
     fclose(f);
 
-    if (ok > 0) snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", ruta);
+    /* si no se aplico nada, no dejamos un respaldo vacio que confunda al deshacer */
+    if (ok == 0 && errores > 0) {
+        DeleteFileA(ruta);
+        g_ultimo_respaldo[0] = 0;
+    } else if (ok > 0) {
+        snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", ruta);
+    }
     {
         const char *nombre = strrchr(ruta, '\\');
         snprintf(msg, msgsz, "%d aplicados, %d errores. Respaldo: %s",
@@ -379,6 +385,43 @@ static int revertir_linea(char *linea)
     return 0;
 }
 
+static int cmp_nombre(const void *a, const void *b)
+{
+    return strcmp((const char *)a, (const char *)b);
+}
+
+/* busca el respaldo mas reciente junto al .exe */
+static int ultimo_respaldo(char *dst, size_t dstsz)
+{
+    wchar_t exe[MAX_PATH];
+    wchar_t *barra;
+    char dir[MAX_PATH * 2];
+    char patron[MAX_PATH * 2 + 32];
+    WIN32_FIND_DATAA fd;
+    HANDLE h;
+    char nombres[64][64];
+    int n = 0;
+
+    if (!GetModuleFileNameW(NULL, exe, MAX_PATH)) return 0;
+    barra = wcsrchr(exe, L'\\');
+    if (barra) *barra = 0;
+    bs_u8(exe, dir, sizeof(dir));
+    snprintf(patron, sizeof(patron), "%s\\bootscope-backup-*.txt", dir);
+
+    h = FindFirstFileA(patron, &fd);
+    if (h == INVALID_HANDLE_VALUE) return 0;
+    do {
+        if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && n < 64)
+            snprintf(nombres[n++], sizeof(nombres[0]), "%s", fd.cFileName);
+    } while (FindNextFileA(h, &fd));
+    FindClose(h);
+    if (!n) return 0;
+
+    qsort(nombres, (size_t)n, sizeof(nombres[0]), cmp_nombre);
+    snprintf(dst, dstsz, "%s\\%s", dir, nombres[n - 1]);
+    return 1;
+}
+
 int actions_undo(char *msg, size_t msgsz)
 {
     FILE *f;
@@ -390,8 +433,12 @@ int actions_undo(char *msg, size_t msgsz)
         return -1;
     }
     if (!g_ultimo_respaldo[0]) {
-        snprintf(msg, msgsz, "No hay un respaldo reciente en esta sesion");
-        return 0;
+        char auto_ruta[MAX_PATH * 2];
+        if (!ultimo_respaldo(auto_ruta, sizeof(auto_ruta))) {
+            snprintf(msg, msgsz, "No hay respaldos junto al .exe");
+            return 0;
+        }
+        snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", auto_ruta);
     }
     f = fopen(g_ultimo_respaldo, "rb");
     if (!f) {
@@ -406,6 +453,11 @@ int actions_undo(char *msg, size_t msgsz)
         if (revertir_linea(linea)) ok++;
     }
     fclose(f);
+    if (ok > 0 && ok == total) {
+        /* respaldo consumido: evita revertir dos veces lo mismo */
+        DeleteFileA(g_ultimo_respaldo);
+        g_ultimo_respaldo[0] = 0;
+    }
     snprintf(msg, msgsz, "Revertidos %d de %d cambios", ok, total);
     return ok;
 }
