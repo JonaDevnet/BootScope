@@ -28,7 +28,6 @@ void checks_analyze(bs_model *m)
 {
     char buf[512];
     double win_s = m->boot.main_path_s > 0 ? m->boot.main_path_s : m->boot.kernel_desktop_s;
-
     /* ---------- arranque ---------- */
     if (!m->boot.fast_startup_known) {
         /* sin acceso al evento 29: no inventamos estado */
@@ -112,5 +111,46 @@ void checks_analyze(bs_model *m)
                          d->bus);
             }
         }
+    }
+
+    /* ---------- calidad de la medicion ---------- */
+    if (m->boot.log_sin_datos) {
+        hallazgo(m, BS_CAT_ARRANQUE, BS_RIESGO_MODERADO, "boot.log",
+                 "El registro de rendimiento no esta midiendo",
+                 "El canal Diagnostics-Performance esta lleno o deshabilitado, por eso "
+                 "no hay desglose del arranque. Solucion (admin): "
+                 "wevtutil sl Microsoft-Windows-Diagnostics-Performance/Operational "
+                 "/ms:20971520 /rt:false",
+                 "log");
+    }
+
+    {
+        int pendiente = 0;
+        if (bs_reg_exists(HKEY_LOCAL_MACHINE,
+                L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\RebootPending"))
+            pendiente = 1;
+        if (bs_reg_exists(HKEY_LOCAL_MACHINE,
+                L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WindowsUpdate\\Auto Update\\RebootRequired"))
+            pendiente = 1;
+        if (bs_reg_exists(HKEY_LOCAL_MACHINE,
+                L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Component Based Servicing\\PackagesPending"))
+            pendiente = 1;
+        m->reboot_pendiente = pendiente;
+        if (pendiente) {
+            hallazgo(m, BS_CAT_ARRANQUE, BS_RIESGO_MODERADO, "boot.rebootpendiente",
+                     "Reinicio pendiente",
+                     "Hay una actualizacion a medio instalar. El proximo arranque puede ser "
+                     "mas lento y no es comparable con las mediciones anteriores.",
+                     "update");
+        }
+    }
+
+    /* ---------- impacto medido: sube la severidad del hallazgo ---------- */
+    for (int i = 0; i < m->n_items; i++) {
+        bs_item *it = &m->items[i];
+        if (it->impacto_s >= 3.0 && it->riesgo < BS_RIESGO_MODERADO)
+            it->riesgo = BS_RIESGO_MODERADO;
+        if (it->impacto_s >= 8.0)
+            it->riesgo = BS_RIESGO_ALTO;
     }
 }

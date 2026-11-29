@@ -21,6 +21,8 @@
 #define BS_MAX_PORTS   128
 #define BS_MAX_DISKS    16
 #define BS_MAX_DIMMS     8
+#define BS_MAX_HIST     60
+#define BS_MAX_IMPACTOS 32
 
 /* Categorias visibles en la UI */
 typedef enum {
@@ -65,6 +67,7 @@ typedef struct {
     char        edad[32];       /* antiguedad / vida estimada */
     char        target[300];    /* objeto real sobre el que actua */
     char        prev[80];       /* estado previo para poder deshacer */
+    double      impacto_s;      /* tiempo medido en el arranque, si se conoce */
     int         seleccionado;
     int         recomendado;    /* preseleccion del perfil Recomendado */
     int         aplicado;       /* 0 pendiente, 1 ok, -1 error */
@@ -82,7 +85,43 @@ typedef struct {
     char   fast_startup_err[32];
     int    apagado_sucio;
     char   drivers_fallidos[160];
+
+    /* desglose del evento 100 (v0.7) */
+    int    desglose_valido;
+    double os_loader_s;
+    double pnp_init_s;
+    double driver_init_s;
+    double devices_init_s;
+    double smss_init_s;
+    double critical_services_s;
+    double machine_profile_s;
+    double user_profile_s;
+    double explorer_init_s;
+    double post_boot_s;
+    double logon_wait_s;
+    char   medido_fecha[24];
+
+    /* aviso: el registro de rendimiento no esta midiendo */
+    int    log_sin_datos;
 } bs_boot;
+
+/* un arranque guardado en el historial */
+typedef struct {
+    long long boot_id;      /* epoch del arranque, para no duplicar */
+    char      fecha[24];
+    double    firmware_s;
+    double    windows_s;
+    double    total_s;
+} bs_boot_reg;
+
+/* impacto medido de una app/driver/servicio durante el arranque (eventos 101/102/103) */
+typedef struct {
+    int    tipo;            /* 1 app, 2 driver, 3 servicio */
+    char   nombre[96];
+    char   ruta[300];
+    double total_ms;
+    double degrad_ms;
+} bs_impacto;
 
 typedef struct {
     int  pid;
@@ -147,6 +186,17 @@ typedef struct {
     int      n_conexiones;
     bs_port  puertos[BS_MAX_PORTS];
     int      n_puertos;
+
+    /* v0.7: historial e impacto medido */
+    bs_boot_reg hist[BS_MAX_HIST];
+    int         n_hist;
+    double      hist_mediana;
+    double      hist_mejor;
+    double      hist_ultimo;
+    double      hist_delta;      /* ultimo - anterior */
+    bs_impacto  impactos[BS_MAX_IMPACTOS];
+    int         n_impactos;
+    int         reboot_pendiente;
 
     bs_item  items[BS_MAX_ITEMS];
     int      n_items;

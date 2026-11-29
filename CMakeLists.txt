@@ -22,6 +22,7 @@ set(BS_SOURCES
     src/core/score.c
     src/core/report.c
     src/core/actions.c
+    src/core/history.c
 )
 
 add_executable(bootscope WIN32 ${BS_SOURCES})
@@ -80,5 +81,6 @@ if(BS_BUILD_TESTS)
     )
     target_link_libraries(test_lab PRIVATE user32 advapi32)
 endif()
+
 
 

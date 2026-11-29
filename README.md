@@ -6,17 +6,21 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.3.0 — análisis, inventario y acciones con respaldo y reversión.**
+> Estado: **v0.7.0 — medición detallada del arranque.**
 
 ## Fases
 
-| Fase | Contenido | Estado |
-|------|-----------|--------|
-| 0 | Esqueleto Win32 + Nuklear, build y licencia | ✅ |
-| 1 | Colectores (arranque, servicios, inicio, red, hardware) + JSON | ✅ |
-| 2 | Dashboard, timeline e inventario con datos reales | ✅ |
-| 3 | Motor de acciones: respaldo, aplicar, verificar, deshacer | ✅ |
-| 4 | Recomendador, documentación y pulido de release | ⬜ |
+| Versión | Contenido | Estado |
+|---------|-----------|--------|
+| 0.0.1 | Esqueleto Win32 + Nuklear, build y licencia | ✅ |
+| 0.1.0 | Colectores (arranque, servicios, inicio, red, hardware) + JSON | ✅ |
+| 0.2.0 | Dashboard, timeline e inventario con datos reales | ✅ |
+| 0.3.0 | Motor de acciones: respaldo, aplicar, verificar, deshacer | ✅ |
+| 0.4.0 | Perfiles del recomendador y documentación | ✅ |
+| 0.4.1 – 0.5.0 | Clics, repintado, marcar con clic y columna "Al aplicar" | ✅ |
+| 0.6.0 – 0.6.1 | Laboratorio Windows Sandbox + candados de seguridad | ✅ |
+| 0.7.0 | Desglose de 9 fases, historial de arranques, impacto medido | ✅ |
+| 0.8.0 | Catálogo de tweaks (privacidad) con el mismo motor | ⬜ |
 
 ---
 
@@ -24,7 +28,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
 | Área | Datos |
 |------|-------|
-| **Arranque** | Tiempo de firmware/UEFI (`Kernel-Boot` 30), fase de Windows (`Diagnostics-Performance` 100 o, si no hay acceso, el arranque real de `explorer.exe`), estado del Inicio rápido (`Kernel-Boot` 29 y su código de error), apagados sucios (41/6008) y controladores que no cargaron (7026). |
+| **Arranque** | Tiempo de firmware/UEFI (`Kernel-Boot` 30), **desglose de 9 fases** del evento 100 (carga, PnP, drivers, dispositivos, smss, servicios, perfil, Explorer, post-arranque), **historial de arranques** con mediana/mejor/delta, **impacto medido** por app/servicio/driver (101/102/103), inicio rápido (29), apagados sucios (41/6008) y drivers que no cargaron (7026). |
 | **Servicios** | Todos los servicios en inicio Automático con estado, tipo, retraso y ruta. Los de terceros se pueden pasar a Manual; los de Windows y los de seguridad quedan bloqueados. |
 | **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio y estado real según `StartupApproved`. |
 | **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. |

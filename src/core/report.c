@@ -81,8 +81,58 @@ int report_write(const bs_model *m, const char *ruta, int redactar)
     jkey(f, "inicio_rapido_ok"); fputs(m->boot.fast_startup_ok ? "true,\n" : "false,\n", f);
     jkey(f, "inicio_rapido_conocido"); fputs(m->boot.fast_startup_known ? "true,\n" : "false,\n", f);
     jkey(f, "inicio_rapido_error"); jstr(f, m->boot.fast_startup_err); fputs(",\n", f);
-    jkey(f, "apagado_sucio"); fputs(m->boot.apagado_sucio ? "true\n" : "false\n", f);
+    jkey(f, "apagado_sucio"); fputs(m->boot.apagado_sucio ? "true,\n" : "false,\n", f);
+    jkey(f, "reinicio_pendiente"); fputs(m->reboot_pendiente ? "true,\n" : "false,\n", f);
+    jkey(f, "log_sin_datos"); fputs(m->boot.log_sin_datos ? "true,\n" : "false,\n", f);
+    jkey(f, "medido"); jstr(f, m->boot.medido_fecha); fputs(",\n", f);
+    jkey(f, "desglose"); fputs("{\n", f);
+    jkey(f, "valido"); fputs(m->boot.desglose_valido ? "true,\n" : "false,\n", f);
+    jkey(f, "carga_windows_s"); fprintf(f, "%.2f,\n", m->boot.os_loader_s);
+    jkey(f, "pnp_s"); fprintf(f, "%.2f,\n", m->boot.pnp_init_s);
+    jkey(f, "drivers_s"); fprintf(f, "%.2f,\n", m->boot.driver_init_s);
+    jkey(f, "dispositivos_s"); fprintf(f, "%.2f,\n", m->boot.devices_init_s);
+    jkey(f, "smss_s"); fprintf(f, "%.2f,\n", m->boot.smss_init_s);
+    jkey(f, "servicios_criticos_s"); fprintf(f, "%.2f,\n", m->boot.critical_services_s);
+    jkey(f, "perfil_maquina_s"); fprintf(f, "%.2f,\n", m->boot.machine_profile_s);
+    jkey(f, "perfil_usuario_s"); fprintf(f, "%.2f,\n", m->boot.user_profile_s);
+    jkey(f, "explorer_s"); fprintf(f, "%.2f,\n", m->boot.explorer_init_s);
+    jkey(f, "post_boot_s"); fprintf(f, "%.2f,\n", m->boot.post_boot_s);
+    jkey(f, "espera_logon_s"); fprintf(f, "%.2f\n", m->boot.logon_wait_s);
+    fputs("}\n", f);
     fputs("},\n", f);
+
+    jkey(f, "historial"); fputs("{\n", f);
+    jkey(f, "arranques"); fprintf(f, "%d,\n", m->n_hist);
+    jkey(f, "mediana_s"); fprintf(f, "%.2f,\n", m->hist_mediana);
+    jkey(f, "mejor_s"); fprintf(f, "%.2f,\n", m->hist_mejor);
+    jkey(f, "ultimo_s"); fprintf(f, "%.2f,\n", m->hist_ultimo);
+    jkey(f, "delta_s"); fprintf(f, "%.2f,\n", m->hist_delta);
+    jkey(f, "registros"); fputs("[", f);
+    for (int i = 0; i < m->n_hist; i++) {
+        fprintf(f, "%s{", i ? "," : "");
+        jkey(f, "fecha"); jstr(f, m->hist[i].fecha); fputs(",", f);
+        jkey(f, "firmware_s"); fprintf(f, "%.2f,", m->hist[i].firmware_s);
+        jkey(f, "windows_s"); fprintf(f, "%.2f,", m->hist[i].windows_s);
+        jkey(f, "total_s"); fprintf(f, "%.2f", m->hist[i].total_s);
+        fputs("}", f);
+    }
+    fputs("]\n", f);
+    fputs("},\n", f);
+
+    jkey(f, "impactos"); fputs("[", f);
+    for (int i = 0; i < m->n_impactos; i++) {
+        fprintf(f, "%s{", i ? "," : "");
+        jkey(f, "tipo");
+        jstr(f, m->impactos[i].tipo == 1 ? "app" :
+                (m->impactos[i].tipo == 2 ? "driver" : "servicio"));
+        fputs(",", f);
+        jkey(f, "nombre"); jstr(f, m->impactos[i].nombre); fputs(",", f);
+        jkey(f, "ruta"); jstr(f, m->impactos[i].ruta); fputs(",", f);
+        jkey(f, "total_s"); fprintf(f, "%.2f,", m->impactos[i].total_ms / 1000.0);
+        jkey(f, "exceso_s"); fprintf(f, "%.2f", m->impactos[i].degrad_ms / 1000.0);
+        fputs("}", f);
+    }
+    fputs("],\n", f);
 
     jkey(f, "bios"); fputs("{", f);
     jkey(f, "version"); jstr(f, m->bios.version); fputs(",", f);
@@ -127,6 +177,7 @@ int report_write(const bs_model *m, const char *ruta, int redactar)
         jkey(f, "dato"); jstr(f, it->metrica); fputs(",", f);
         jkey(f, "edad"); jstr(f, it->edad); fputs(",", f);
         jkey(f, "detalle"); jstr(f, it->detalle); fputs(",", f);
+        jkey(f, "impacto_s"); fprintf(f, "%.2f,", it->impacto_s);
         jkey(f, "recomendado"); fputs(it->recomendado ? "true" : "false", f);
         fputs("}", f);
     }

@@ -6,6 +6,7 @@
 #include "ui.h"
 #include "sys/util.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define BS_WIN_W 1280
@@ -183,24 +184,33 @@ static void fase(struct nk_context *ctx, const char *nombre, double seg, double 
 /* ------------------------------------------------------------------ */
 static void cabecera_tabla(struct nk_context *ctx)
 {
-    nk_layout_row_begin(ctx, NK_DYNAMIC, 22, 7);
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 22, 8);
     nk_layout_row_push(ctx, 0.050f); nk_label(ctx, "", NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.290f); nk_label(ctx, "Componente (clic para marcar)", NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.120f); nk_label(ctx, "Estado", NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.100f); nk_label(ctx, "Dato", NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.100f); nk_label(ctx, "Edad", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.270f); nk_label(ctx, "Componente (clic para marcar)", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.110f); nk_label(ctx, "Estado", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.090f); nk_label(ctx, "Dato", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.080f); nk_label(ctx, "Impacto", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.090f); nk_label(ctx, "Edad", NK_TEXT_LEFT);
     nk_layout_row_push(ctx, 0.100f); nk_label(ctx, "Riesgo", NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.240f); nk_label(ctx, "Al aplicar", NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.210f); nk_label(ctx, "Al aplicar", NK_TEXT_LEFT);
     nk_layout_row_end(ctx);
+}
+
+static struct nk_color impacto_color(double s)
+{
+    if (s >= 8.0) return C_BAD;
+    if (s >= 3.0) return C_WARN;
+    if (s > 0.0)  return C_ACCENT;
+    return C_TEXT_DIM;
 }
 
 static void fila_item(struct nk_context *ctx, bs_model *m, bs_ui *ui, bs_item *it)
 {
-    char b1[240], b2[96];
+    char b1[240], b2[96], b3[32];
     int accionable = (it->accion != BS_ACT_NINGUNA);
     nk_bool sel = (ui->fila_sel == it->id) ? nk_true : nk_false;
 
-    nk_layout_row_begin(ctx, NK_DYNAMIC, 28, 7);
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 28, 8);
 
     /* columna 1: checkbox solo si el item se puede cambiar */
     nk_layout_row_push(ctx, 0.050f);
@@ -215,29 +225,36 @@ static void fila_item(struct nk_context *ctx, bs_model *m, bs_ui *ui, bs_item *i
     }
 
     /* columna 2: el nombre tambien marca/desmarca y abre el detalle */
-    nk_layout_row_push(ctx, 0.290f);
-    if (nk_selectable_label(ctx, clip(b1, sizeof(b1), it->titulo, 42), NK_TEXT_LEFT, &sel)) {
+    nk_layout_row_push(ctx, 0.270f);
+    if (nk_selectable_label(ctx, clip(b1, sizeof(b1), it->titulo, 40), NK_TEXT_LEFT, &sel)) {
         ui->fila_sel = it->id;
         if (accionable)
             it->seleccionado = it->seleccionado ? 0 : 1;
     }
 
-    nk_layout_row_push(ctx, 0.120f);
-    nk_label_colored(ctx, clip(b2, sizeof(b2), it->estado, 14), NK_TEXT_LEFT,
+    nk_layout_row_push(ctx, 0.110f);
+    nk_label_colored(ctx, clip(b2, sizeof(b2), it->estado, 13), NK_TEXT_LEFT,
                      estado_color(it->estado, it->riesgo));
-    nk_layout_row_push(ctx, 0.100f);
-    nk_label(ctx, clip(b2, sizeof(b2), it->metrica, 11), NK_TEXT_LEFT);
-    nk_layout_row_push(ctx, 0.100f);
-    nk_label(ctx, clip(b2, sizeof(b2), it->edad, 11), NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.090f);
+    nk_label(ctx, clip(b2, sizeof(b2), it->metrica, 10), NK_TEXT_LEFT);
+    nk_layout_row_push(ctx, 0.080f);
+    if (it->impacto_s > 0.0) {
+        snprintf(b3, sizeof(b3), "%.1f s", it->impacto_s);
+        nk_label_colored(ctx, b3, NK_TEXT_LEFT, impacto_color(it->impacto_s));
+    } else {
+        nk_label_colored(ctx, "-", NK_TEXT_LEFT, C_TEXT_DIM);
+    }
+    nk_layout_row_push(ctx, 0.090f);
+    nk_label(ctx, clip(b2, sizeof(b2), it->edad, 10), NK_TEXT_LEFT);
     nk_layout_row_push(ctx, 0.100f);
     nk_label_colored(ctx, bs_riesgo_nombre(it->riesgo), NK_TEXT_LEFT,
                      riesgo_color(it->riesgo));
-    nk_layout_row_push(ctx, 0.240f);
+    nk_layout_row_push(ctx, 0.210f);
     if (it->aplicado == 1)
         nk_label_colored(ctx, it->resultado[0] ? it->resultado : "aplicado",
                          NK_TEXT_LEFT, C_OK);
     else if (it->aplicado < 0)
-        nk_label_colored(ctx, clip(b2, sizeof(b2), it->resultado, 20), NK_TEXT_LEFT, C_BAD);
+        nk_label_colored(ctx, clip(b2, sizeof(b2), it->resultado, 18), NK_TEXT_LEFT, C_BAD);
     else if (!accionable)
         nk_label_colored(ctx, accion_texto(it), NK_TEXT_LEFT, C_TEXT_DIM);
     else if (it->seleccionado)
@@ -247,6 +264,87 @@ static void fila_item(struct nk_context *ctx, bs_model *m, bs_ui *ui, bs_item *i
 
     nk_layout_row_end(ctx);
     (void)m;
+}
+
+static int cmp_items(const void *a, const void *b)
+{
+    const bs_item *x = *(const bs_item * const *)a;
+    const bs_item *y = *(const bs_item * const *)b;
+
+    if (x->impacto_s != y->impacto_s)
+        return (x->impacto_s > y->impacto_s) ? -1 : 1;
+    if (x->riesgo != y->riesgo)
+        return (int)y->riesgo - (int)x->riesgo;
+    return strcmp(x->titulo, y->titulo);
+}
+
+static void panel_desglose(struct nk_context *ctx, bs_model *m)
+{
+    struct { const char *n; double v; } f[9];
+    int k = 0;
+    double maxv = 0.001;
+
+    f[k].n = "Carga de Windows";              f[k++].v = m->boot.os_loader_s;
+    f[k].n = "PnP / enumeracion";             f[k++].v = m->boot.pnp_init_s;
+    f[k].n = "Drivers";                       f[k++].v = m->boot.driver_init_s;
+    f[k].n = "Dispositivos";                  f[k++].v = m->boot.devices_init_s;
+    f[k].n = "Sesion (smss)";                 f[k++].v = m->boot.smss_init_s;
+    f[k].n = "Servicios criticos";            f[k++].v = m->boot.critical_services_s;
+    f[k].n = "Perfil (maquina + usuario)";    f[k++].v = m->boot.machine_profile_s + m->boot.user_profile_s;
+    f[k].n = "Explorer";                      f[k++].v = m->boot.explorer_init_s;
+    f[k].n = "Post-arranque";                 f[k++].v = m->boot.post_boot_s;
+
+    for (int i = 0; i < k; i++)
+        if (f[i].v > maxv) maxv = f[i].v;
+
+    nk_layout_row_dynamic(ctx, 8, 1);
+    nk_spacing(ctx, 1);
+    nk_layout_row_dynamic(ctx, 202, 1);
+    if (nk_group_begin(ctx, "desglose", NK_WINDOW_BORDER)) {
+        nk_layout_row_dynamic(ctx, 18, 1);
+        nk_label_colored(ctx, "Desglose de la fase de Windows (evento 100)", NK_TEXT_LEFT, C_TEXT);
+        for (int i = 0; i < k; i++)
+            fase(ctx, f[i].n, f[i].v, maxv);
+        nk_group_end(ctx);
+    }
+}
+
+static void panel_historial(struct nk_context *ctx, bs_model *m)
+{
+    char buf[220];
+    double maxv = 0.001;
+    int desde;
+
+    if (m->n_hist <= 0) return;
+
+    for (int i = 0; i < m->n_hist; i++)
+        if (m->hist[i].total_s > maxv) maxv = m->hist[i].total_s;
+
+    nk_layout_row_dynamic(ctx, 8, 1);
+    nk_spacing(ctx, 1);
+    nk_layout_row_dynamic(ctx, 132, 1);
+    if (nk_group_begin(ctx, "historial", NK_WINDOW_BORDER)) {
+        nk_layout_row_dynamic(ctx, 18, 1);
+        snprintf(buf, sizeof(buf),
+                 "Historial: %d arranques · mediana %.1f s · mejor %.1f s · ultimo %.1f s (%+.1f s)",
+                 m->n_hist, m->hist_mediana, m->hist_mejor, m->hist_ultimo, m->hist_delta);
+        nk_label_colored(ctx, buf, NK_TEXT_LEFT, C_TEXT);
+
+        desde = m->n_hist > 3 ? m->n_hist - 3 : 0;
+        for (int i = m->n_hist - 1; i >= desde; i--) {
+            nk_size v = (nk_size)((m->hist[i].total_s / maxv) * 100.0);
+            nk_layout_row_begin(ctx, NK_DYNAMIC, 18, 3);
+            nk_layout_row_push(ctx, 0.34f);
+            nk_label(ctx, m->hist[i].fecha, NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 0.46f);
+            nk_progress(ctx, &v, 100, nk_false);
+            nk_layout_row_push(ctx, 0.20f);
+            snprintf(buf, sizeof(buf), "%.1f s", m->hist[i].total_s);
+            nk_label_colored(ctx, buf, NK_TEXT_RIGHT, C_TEXT);
+            nk_layout_row_end(ctx);
+        }
+        nk_group_end(ctx);
+    }
 }
 
 static void panel_detalle(struct nk_context *ctx, bs_model *m, bs_ui *ui)
@@ -430,17 +528,22 @@ static void tab_resumen(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     nk_layout_row_end(ctx);
 
     if (m->boot.valido) {
-        nk_layout_row_dynamic(ctx, 10, 1);
-        nk_spacing(ctx, 1);
-        nk_layout_row_dynamic(ctx, 110, 1);
-        if (nk_group_begin(ctx, "timeline", NK_WINDOW_BORDER)) {
-            double total = m->boot.firmware_s + wins;
-            nk_layout_row_dynamic(ctx, 20, 1);
-            nk_label_colored(ctx, "Donde se va el tiempo", NK_TEXT_LEFT, C_TEXT);
-            fase(ctx, "Firmware / BIOS", m->boot.firmware_s, total);
-            fase(ctx, "Windows", wins, total);
-            nk_group_end(ctx);
+        if (m->boot.desglose_valido) {
+            panel_desglose(ctx, m);
+        } else {
+            nk_layout_row_dynamic(ctx, 10, 1);
+            nk_spacing(ctx, 1);
+            nk_layout_row_dynamic(ctx, 110, 1);
+            if (nk_group_begin(ctx, "timeline", NK_WINDOW_BORDER)) {
+                double total = m->boot.firmware_s + wins;
+                nk_layout_row_dynamic(ctx, 20, 1);
+                nk_label_colored(ctx, "Donde se va el tiempo", NK_TEXT_LEFT, C_TEXT);
+                fase(ctx, "Firmware / BIOS", m->boot.firmware_s, total);
+                fase(ctx, "Windows", wins, total);
+                nk_group_end(ctx);
+            }
         }
+        panel_historial(ctx, m);
     }
 
     nk_layout_row_dynamic(ctx, 10, 1);
@@ -450,14 +553,14 @@ static void tab_resumen(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     cabecera_tabla(ctx);
     nk_layout_row_dynamic(ctx, 210, 1);
     if (nk_group_begin(ctx, "hallazgos", NK_WINDOW_BORDER)) {
-        int mostrados = 0;
-        for (int i = 0; i < m->n_items && mostrados < 12; i++) {
-            if (m->items[i].riesgo >= BS_RIESGO_MODERADO) {
-                fila_item(ctx, m, ui, &m->items[i]);
-                mostrados++;
-            }
-        }
-        if (!mostrados) {
+        bs_item *lista[BS_MAX_ITEMS];
+        int nl = 0;
+        for (int i = 0; i < m->n_items && nl < BS_MAX_ITEMS; i++)
+            if (m->items[i].riesgo >= BS_RIESGO_MODERADO) lista[nl++] = &m->items[i];
+        qsort(lista, (size_t)nl, sizeof(bs_item *), cmp_items);
+        for (int i = 0; i < nl && i < 12; i++)
+            fila_item(ctx, m, ui, lista[i]);
+        if (!nl) {
             nk_layout_row_dynamic(ctx, 24, 1);
             nk_label_colored(ctx, "Nada critico detectado (o sin escanear).",
                              NK_TEXT_LEFT, C_TEXT_DIM);
@@ -486,10 +589,13 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
     cabecera_tabla(ctx);
     nk_layout_row_dynamic(ctx, 296, 1);
     if (nk_group_begin(ctx, "tabla_cat", NK_WINDOW_BORDER)) {
-        for (int i = 0; i < m->n_items; i++) {
-            if (m->items[i].cat != cat) continue;
-            fila_item(ctx, m, ui, &m->items[i]);
-        }
+        bs_item *lista[BS_MAX_ITEMS];
+        int nl = 0;
+        for (int i = 0; i < m->n_items && nl < BS_MAX_ITEMS; i++)
+            if (m->items[i].cat == cat) lista[nl++] = &m->items[i];
+        qsort(lista, (size_t)nl, sizeof(bs_item *), cmp_items);
+        for (int i = 0; i < nl; i++)
+            fila_item(ctx, m, ui, lista[i]);
         if (!n) {
             nk_layout_row_dynamic(ctx, 24, 1);
             nk_label_colored(ctx, "Sin elementos en esta categoria.",
@@ -553,6 +659,7 @@ void ui_draw(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     panel_sidebar(ctx, m, ui);
     panel_main(ctx, m, ui);
 }
+
 
 
 

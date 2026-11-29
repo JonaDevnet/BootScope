@@ -132,6 +132,32 @@ static void imprimir_resumen(FILE *out, const bs_model *m)
         fprintf(out, "Arranque: sin mediciones disponibles\n");
     }
 
+    if (m->boot.desglose_valido) {
+        fprintf(out, "  desglose Windows: carga %.1f | pnp %.1f | drivers %.1f | "
+                     "dispositivos %.1f | smss %.1f | servicios %.1f | explorer %.1f | post %.1f\n",
+                m->boot.os_loader_s, m->boot.pnp_init_s, m->boot.driver_init_s,
+                m->boot.devices_init_s, m->boot.smss_init_s, m->boot.critical_services_s,
+                m->boot.explorer_init_s, m->boot.post_boot_s);
+    }
+    if (m->boot.log_sin_datos)
+        fprintf(out, "  AVISO: el registro de rendimiento no esta midiendo (ver hallazgos)\n");
+    if (m->n_hist > 0) {
+        fprintf(out, "Historial: %d arranques | mediana %.1f s | mejor %.1f s | ultimo %.1f s (%+.1f s)\n",
+                m->n_hist, m->hist_mediana, m->hist_mejor, m->hist_ultimo, m->hist_delta);
+    }
+    if (m->reboot_pendiente)
+        fprintf(out, "AVISO: reinicio pendiente por actualizacion\n");
+
+    if (m->n_impactos > 0) {
+        fprintf(out, "\nImpacto medido en este arranque:\n");
+        for (int i = 0; i < m->n_impactos; i++) {
+            const bs_impacto *im = &m->impactos[i];
+            fprintf(out, "  [%-8s] %-40s %.1f s (exceso %.1f s)\n",
+                    im->tipo == 1 ? "app" : (im->tipo == 2 ? "driver" : "servicio"),
+                    im->nombre, im->total_ms / 1000.0, im->degrad_ms / 1000.0);
+        }
+    }
+
     fprintf(out, "Puntaje: %d/100  (%s)\n\n", m->puntaje, m->resumen);
 
     fprintf(out, "Hallazgos:\n");
