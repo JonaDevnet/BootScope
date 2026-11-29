@@ -321,6 +321,17 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
             fflush(f);
             r = rdp_fijar(1, res, sizeof(res));
             break;
+        case BS_ACT_REG_SET: {
+            HKEY root;
+            wchar_t sub[400], nombre[200];
+            fprintf(f, "reg\t%s\t%s\n", it->target, it->prev[0] ? it->prev : "NONE");
+            fflush(f);
+            if (bs_reg_parse_target(it->target, &root, sub, 400, nombre, 200))
+                r = bs_reg_set_encoded(root, sub, nombre, it->nuevo, res, sizeof(res));
+            else
+                snprintf(res, sizeof(res), "objetivo invalido");
+            break;
+        }
         default:
             continue;
         }
@@ -358,6 +369,13 @@ static int revertir_linea(char *linea)
         return autoinicio_fijar(t1, t2[0] != '3', res, sizeof(res));
     if (!strcmp(linea, "rdp"))
         return rdp_fijar(t2[0] == '1', res, sizeof(res));
+    if (!strcmp(linea, "reg")) {
+        HKEY root;
+        wchar_t sub[400], nombre[200];
+        if (!bs_reg_parse_target(t1, &root, sub, 400, nombre, 200))
+            return 0;
+        return bs_reg_set_encoded(root, sub, nombre, t2, res, sizeof(res));
+    }
     return 0;
 }
 

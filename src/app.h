@@ -30,6 +30,7 @@ typedef enum {
     BS_CAT_SERVICIOS,
     BS_CAT_INICIO,
     BS_CAT_RED,
+    BS_CAT_PRIVACIDAD,
     BS_CAT_HARDWARE,
     BS_CAT_COUNT
 } bs_cat;
@@ -51,6 +52,7 @@ typedef enum {
     BS_ACT_AUTOINICIO_DESHABILITAR,/* target = "raiz|clave|valor", prev = bytes previos */
     BS_ACT_PROCESO_TERMINAR,       /* target = pid */
     BS_ACT_RDP_DESHABILITAR,       /* target = "rdp", prev = fDenyTSConnections */
+    BS_ACT_REG_SET,                /* target = "ROOT|clave|nombre", nuevo/prev codificados */
     BS_ACT_INFO                    /* no aplicable */
 } bs_accion;
 
@@ -66,7 +68,8 @@ typedef struct {
     char        metrica[48];    /* impacto medido o dato destacado */
     char        edad[32];       /* antiguedad / vida estimada */
     char        target[300];    /* objeto real sobre el que actua */
-    char        prev[80];       /* estado previo para poder deshacer */
+    char        prev[300];      /* estado previo para poder deshacer */
+    char        nuevo[300];     /* valor a aplicar (tweaks de registro) */
     double      impacto_s;      /* tiempo medido en el arranque, si se conoce */
     int         seleccionado;
     int         recomendado;    /* preseleccion del perfil Recomendado */

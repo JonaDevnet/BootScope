@@ -27,7 +27,7 @@ static const struct nk_color C_WARN     = { 233, 178, 74, 255 };
 static const struct nk_color C_BAD      = { 232, 96, 96, 255 };
 
 static const char *TABS[BS_TAB_COUNT] = {
-    "Resumen", "Arranque", "Servicios", "Inicio", "Red y remoto", "Hardware"
+    "Resumen", "Arranque", "Servicios", "Inicio", "Red y remoto", "Privacidad", "Hardware"
 };
 
 /* ------------------------------------------------------------------ */
@@ -88,7 +88,9 @@ static const char *accion_texto(const bs_item *it)
     case BS_ACT_AUTOINICIO_DESHABILITAR:return "quitar del inicio";
     case BS_ACT_RDP_DESHABILITAR:       return "bloquear RDP";
     case BS_ACT_PROCESO_TERMINAR:       return "terminar proceso";
+    case BS_ACT_REG_SET:                return "aplicar ajuste";
     default:
+        if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
         return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
     }
 }
@@ -449,7 +451,7 @@ static void panel_sidebar(struct nk_context *ctx, bs_model *m, bs_ui *ui)
         nk_spacing(ctx, 1);
         for (int c = 0; c < BS_CAT_COUNT; c++) {
             static const char *corto[BS_CAT_COUNT] = {
-                "Arranque", "Servicios", "Inicio", "Red", "Hardware"
+                "Arranque", "Servicios", "Inicio", "Red", "Privacidad", "Hardware"
             };
             char buf[64];
             int n = 0, malos = 0;

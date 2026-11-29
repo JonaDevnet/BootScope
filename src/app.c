@@ -22,6 +22,7 @@ const char *bs_cat_nombre(bs_cat c)
     case BS_CAT_SERVICIOS: return "Servicios";
     case BS_CAT_INICIO:    return "Inicio";
     case BS_CAT_RED:       return "Red y remoto";
+    case BS_CAT_PRIVACIDAD:return "Privacidad";
     case BS_CAT_HARDWARE:  return "Hardware";
     default:               return "?";
     }

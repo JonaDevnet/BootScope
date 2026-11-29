@@ -6,7 +6,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.7.0 — medición detallada del arranque.**
+> Estado: **v0.8.0 — medición detallada + catálogo de tweaks de privacidad.**
 
 ## Fases
 
@@ -20,7 +20,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.4.1 – 0.5.0 | Clics, repintado, marcar con clic y columna "Al aplicar" | ✅ |
 | 0.6.0 – 0.6.1 | Laboratorio Windows Sandbox + candados de seguridad | ✅ |
 | 0.7.0 | Desglose de 9 fases, historial de arranques, impacto medido | ✅ |
-| 0.8.0 | Catálogo de tweaks (privacidad) con el mismo motor | ⬜ |
+| 0.8.0 | Catálogo de tweaks de privacidad con el mismo motor | ✅ |
 
 ---
 
@@ -32,6 +32,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | **Servicios** | Todos los servicios en inicio Automático con estado, tipo, retraso y ruta. Los de terceros se pueden pasar a Manual; los de Windows y los de seguridad quedan bloqueados. |
 | **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio y estado real según `StartupApproved`. |
 | **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. |
+| **Privacidad** | 16 tweaks reversibles: Cortana, Copilot, Widgets, historial, portapapeles, búsqueda web, telemetría de Edge/Office, ID de publicidad y servicios de telemetría. Ver [docs/tweaks.md](docs/tweaks.md). |
 | **Hardware** | BIOS y placa por SMBIOS, módulos de RAM (tamaño, velocidad, disparidad) y discos con tamaño, bus, medio y salud SMART NVMe. |
 
 ## Compilar

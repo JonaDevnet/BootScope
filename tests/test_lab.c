@@ -1,4 +1,4 @@
-/*
+﻿/*
  * BootScope - prueba del motor de acciones para el laboratorio
  *
  * Crea objetos de prueba, aplica un cambio con el mismo motor que usa la app,
@@ -174,7 +174,7 @@ static void probar_servicio(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[1/4] Servicio: Auto -> Manual -> Auto\n");
+    printf("\n[1/5] Servicio: Auto -> Manual -> Auto\n");
     if (!servicio_crear()) {
         fallo("crear servicio de prueba", "CreateService fallo (hace falta administrador)");
         return;
@@ -208,7 +208,7 @@ static void probar_autoinicio(void)
     char msg[256];
     int byte;
 
-    printf("\n[2/4] Autoinicio: deshabilitar -> habilitar\n");
+    printf("\n[2/5] Autoinicio: deshabilitar -> habilitar\n");
     if (!run_crear()) {
         fallo("crear valor Run de prueba", "no se pudo escribir HKCU");
         return;
@@ -247,7 +247,7 @@ static void probar_rdp(void)
     DWORD original = rdp_leer();
     char prev[8], msg[256];
 
-    printf("\n[3/4] RDP: habilitado -> bloqueado -> restaurado\n");
+    printf("\n[3/5] RDP: habilitado -> bloqueado -> restaurado\n");
     rdp_escribir(0);
     if (rdp_leer() == 0) ok("RDP habilitado como base");
     else fallo("RDP habilitado como base", "no se pudo poner en 0");
@@ -282,7 +282,7 @@ static void probar_respaldo(void)
     FILE *f;
     long tam;
 
-    printf("\n[4/4] Respaldo\n");
+    printf("\n[5/5] Respaldo\n");
     if (!ruta || !ruta[0]) {
         fallo("respaldo creado", "no hay ruta");
         return;
@@ -298,6 +298,60 @@ static void probar_respaldo(void)
     } else {
         fallo("respaldo creado y no vacio", "0 bytes");
     }
+}
+
+static void probar_registro(void)
+{
+    HKEY k;
+    DWORD v = 0, leido = 0;
+    DWORD tipo = 0, sz = sizeof(DWORD);
+    bs_model m;
+    bs_item *it;
+    char msg[256];
+    int okk = 0;
+
+    printf("\n[4/5] Tweak de registro: DWORD 0 -> 1 -> 0\n");
+
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, NULL, 0,
+                        KEY_SET_VALUE, NULL, &k, NULL) != ERROR_SUCCESS) {
+        fallo("crear clave de prueba", "RegCreateKeyEx fallo");
+        return;
+    }
+    RegSetValueExW(k, L"TestValue", 0, REG_DWORD, (const BYTE *)&v, sizeof(v));
+    RegCloseKey(k);
+    ok("clave de prueba creada");
+
+    bs_model_init(&m);
+    it = item_nuevo(&m, BS_ACT_REG_SET, BS_RIESGO_SEGURO,
+                    "HKCU|Software\\BootScopeLab|TestValue", "DWORD|0");
+    if (!it) { fallo("item de registro", "sin memoria"); return; }
+    snprintf(it->nuevo, sizeof(it->nuevo), "DWORD|1");
+
+    if (actions_apply(&m, msg, sizeof(msg)) == 1) ok("aplicar tweak de registro");
+    else fallo("aplicar tweak de registro", msg);
+
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, KEY_READ, &k) == ERROR_SUCCESS) {
+        if (RegQueryValueExW(k, L"TestValue", NULL, &tipo, (LPBYTE)&leido, &sz) == ERROR_SUCCESS)
+            okk = (leido == 1);
+        RegCloseKey(k);
+    }
+    if (okk) ok("verificado: valor = 1");
+    else fallo("verificado: valor = 1", "no cambio");
+
+    if (actions_undo(msg, sizeof(msg)) == 1) ok("deshacer tweak de registro");
+    else fallo("deshacer tweak de registro", msg);
+
+    leido = 0;
+    sz = sizeof(DWORD);
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, KEY_READ, &k) == ERROR_SUCCESS) {
+        if (RegQueryValueExW(k, L"TestValue", NULL, &tipo, (LPBYTE)&leido, &sz) == ERROR_SUCCESS)
+            okk = (leido == 0);
+        RegCloseKey(k);
+    }
+    if (okk) ok("verificado: volvio a 0");
+    else fallo("verificado: volvio a 0", "no revirtio");
+
+    RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\BootScopeLab");
 }
 
 int main(void)
@@ -325,9 +379,11 @@ int main(void)
     probar_servicio();
     probar_autoinicio();
     probar_rdp();
+    probar_registro();
     probar_respaldo();
 
     printf("\nRESULTADO: %s (%d pruebas, %d fallos)\n",
            fallos ? "FALLO" : "PASS", pruebas, fallos);
     return fallos;
 }
+

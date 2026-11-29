@@ -114,6 +114,136 @@ int bs_reg_exists(HKEY root, const wchar_t *sub)
     return ok;
 }
 
+/* ------------------------------------------------------------------ */
+/* valores codificados ("DWORD|1", "SZ|texto", "NONE") para los tweaks  */
+/* ------------------------------------------------------------------ */
+int bs_reg_parse_target(const char *target, HKEY *root, wchar_t *sub, size_t subsz,
+                        wchar_t *name, size_t namesz)
+{
+    char copia[600];
+    char *p1, *p2;
+
+    if (!target || !target[0]) return 0;
+    snprintf(copia, sizeof(copia), "%s", target);
+    p1 = strchr(copia, '|');
+    if (!p1) return 0;
+    *p1 = 0;
+    p2 = strchr(p1 + 1, '|');
+    if (!p2) return 0;
+    *p2 = 0;
+
+    if (bs_ci_contains(copia, "HKCU")) *root = HKEY_CURRENT_USER;
+    else if (bs_ci_contains(copia, "HKLM")) *root = HKEY_LOCAL_MACHINE;
+    else return 0;
+
+    bs_w(p1 + 1, sub, subsz);
+    bs_w(p2 + 1, name, namesz);
+    return 1;
+}
+
+int bs_reg_encoded(HKEY root, const wchar_t *sub, const wchar_t *name,
+                   char *out, size_t outsz)
+{
+    HKEY k;
+    DWORD tipo = 0, sz = 0;
+    LONG r;
+
+    if (out && outsz) out[0] = 0;
+    if (!out || !outsz) return 0;
+    if (RegOpenKeyExW(root, sub, 0, KEY_READ, &k) != ERROR_SUCCESS) {
+        snprintf(out, outsz, "NONE");
+        return 1;
+    }
+    r = RegQueryValueExW(k, name, NULL, &tipo, NULL, &sz);
+    if (r != ERROR_SUCCESS) {
+        RegCloseKey(k);
+        snprintf(out, outsz, "NONE");
+        return 1;
+    }
+
+    if (tipo == REG_DWORD) {
+        DWORD v = 0;
+        if (RegQueryValueExW(k, name, NULL, &tipo, (LPBYTE)&v, &sz) == ERROR_SUCCESS)
+            snprintf(out, outsz, "DWORD|%lu", (unsigned long)v);
+        else
+            snprintf(out, outsz, "NONE");
+    } else if (tipo == REG_SZ || tipo == REG_EXPAND_SZ) {
+        wchar_t *buf = (wchar_t *)calloc(sz / sizeof(wchar_t) + 2, sizeof(wchar_t));
+        if (buf && RegQueryValueExW(k, name, NULL, &tipo, (LPBYTE)buf, &sz) == ERROR_SUCCESS) {
+            char u8[256];
+            bs_u8(buf, u8, sizeof(u8));
+            snprintf(out, outsz, "SZ|%s", u8);
+        } else {
+            snprintf(out, outsz, "NONE");
+        }
+        free(buf);
+    } else {
+        snprintf(out, outsz, "OTRO|");
+    }
+    RegCloseKey(k);
+    return 1;
+}
+
+int bs_reg_set_encoded(HKEY root, const wchar_t *sub, const wchar_t *name,
+                       const char *enc, char *msg, size_t msgsz)
+{
+    HKEY k;
+    LONG r;
+    int ok = 0;
+
+    if (!enc || !enc[0]) {
+        snprintf(msg, msgsz, "valor vacio");
+        return 0;
+    }
+
+    if (!strcmp(enc, "NONE")) {
+        if (RegOpenKeyExW(root, sub, 0, KEY_SET_VALUE, &k) != ERROR_SUCCESS) {
+            snprintf(msg, msgsz, "no existe la clave");
+            return 1;   /* nada que borrar: se considera aplicado */
+        }
+        r = RegDeleteValueW(k, name);
+        RegCloseKey(k);
+        snprintf(msg, msgsz, "%s", (r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND)
+                                   ? "valor eliminado" : "no se pudo eliminar");
+        return (r == ERROR_SUCCESS || r == ERROR_FILE_NOT_FOUND);
+    }
+
+    if (RegCreateKeyExW(root, sub, 0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL)
+            != ERROR_SUCCESS) {
+        snprintf(msg, msgsz, "no se pudo crear la clave");
+        return 0;
+    }
+
+    if (!strncmp(enc, "DWORD|", 6)) {
+        DWORD v = (DWORD)strtoul(enc + 6, NULL, 10);
+        r = RegSetValueExW(k, name, 0, REG_DWORD, (const BYTE *)&v, sizeof(v));
+    } else if (!strncmp(enc, "SZ|", 3)) {
+        wchar_t w[512];
+        bs_w(enc + 3, w, 512);
+        r = RegSetValueExW(k, name, 0, REG_SZ, (const BYTE *)w,
+                           (DWORD)((wcslen(w) + 1) * sizeof(wchar_t)));
+    } else {
+        RegCloseKey(k);
+        snprintf(msg, msgsz, "tipo de valor no soportado");
+        return 0;
+    }
+    RegCloseKey(k);
+
+    if (r != ERROR_SUCCESS) {
+        snprintf(msg, msgsz, "error %ld al escribir", r);
+        return 0;
+    }
+
+    /* verificar releyendo */
+    {
+        char leido[300];
+        bs_reg_encoded(root, sub, name, leido, sizeof(leido));
+        ok = (strcmp(leido, enc) == 0);
+    }
+    snprintf(msg, msgsz, "%s", ok ? "aplicado" : "cambio no confirmado");
+    return ok;
+}
+
 void bs_now(char *out, size_t outsz)
 {
     SYSTEMTIME st;
