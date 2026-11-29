@@ -439,6 +439,22 @@ static int contar_seleccionados(void)
     return n;
 }
 
+static int contar_accionables(void)
+{
+    int n = 0;
+    for (int i = 0; i < g_model.n_items; i++)
+        if (g_model.items[i].accion != BS_ACT_NINGUNA) n++;
+    return n;
+}
+
+/* BS_NOACTION=1: simula un entorno sin items accionables (tipo sandbox limpio) */
+static void aplicar_noaction(void)
+{
+    if (!getenv("BS_NOACTION")) return;
+    for (int i = 0; i < g_model.n_items; i++)
+        g_model.items[i].accion = BS_ACT_NINGUNA;
+}
+
 static int selftest(void)
 {
     char ruta[MAX_PATH], tmp[MAX_PATH];
@@ -453,7 +469,18 @@ static int selftest(void)
     bs_scan(&g_model);
     g_ui.tab = BS_TAB_RESUMEN;
     g_ui.fila_sel = 0;
-    st_log("componentes: %d\n", g_model.n_items);
+
+    /* permite validar la rama "sin items accionables" (entorno limpio tipo sandbox) */
+    aplicar_noaction();
+    if (getenv("BS_NOACTION"))
+        st_log("modo BS_NOACTION: se simula un entorno sin items accionables\n");
+
+    st_log("componentes: %d   accionables: %d\n", g_model.n_items, contar_accionables());
+
+    if (contar_accionables() == 0) {
+        st_log("NOTA: este equipo no tiene items accionables (entorno limpio);\n"
+               "      las pruebas de marcado se omiten.\n");
+    }
 
     /* 1) las 6 pestanas deben poder seleccionarse con un clic */
     memset(vistos, 0, sizeof(vistos));
@@ -477,12 +504,16 @@ static int selftest(void)
     frame_clic(60, 0);
     {
         int encontrado = 0;
-        for (y = 150; y <= 600 && !encontrado; y += 4) {
-            frame_clic(222, y);
-            if (contar_seleccionados() > 0) encontrado = 1;
+        if (contar_accionables() == 0) {
+            st_log("SKIP: checkbox (entorno sin items accionables)\n");
+        } else {
+            for (y = 150; y <= 600 && !encontrado; y += 4) {
+                frame_clic(222, y);
+                if (contar_seleccionados() > 0) encontrado = 1;
+            }
+            if (encontrado) st_log("OK: checkbox selecciona\n");
+            else { st_log("FAIL: checkbox no selecciona\n"); fallos++; }
         }
-        if (encontrado) st_log("OK: checkbox selecciona\n");
-        else { st_log("FAIL: checkbox no selecciona\n"); fallos++; }
     }
 
     /* 3) clic en el titulo abre el panel de detalle */
@@ -502,15 +533,24 @@ static int selftest(void)
     g_model.items[0].seleccionado = 0;
     for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
     g_ui.pedir_recomendados = 0;
-    frame_clic(280, 55);
-    if (g_ui.pedir_recomendados) {
-        procesar_ui();
-        if (contar_seleccionados() > 0)
-            st_log("OK: Recomendados selecciona %d\n", contar_seleccionados());
-        else { st_log("FAIL: Recomendados no selecciono nada\n"); fallos++; }
-    } else {
-        st_log("FAIL: el clic no llego al boton Recomendados\n");
-        fallos++;
+    {
+        int rec = 0;
+        for (int i = 0; i < g_model.n_items; i++)
+            if (g_model.items[i].recomendado && g_model.items[i].accion != BS_ACT_NINGUNA) rec++;
+        if (rec == 0) {
+            st_log("SKIP: Recomendados (no hay items recomendados en este equipo)\n");
+        } else {
+            frame_clic(280, 55);
+            if (g_ui.pedir_recomendados) {
+                procesar_ui();
+                if (contar_seleccionados() > 0)
+                    st_log("OK: Recomendados selecciona %d\n", contar_seleccionados());
+                else { st_log("FAIL: Recomendados no selecciono nada\n"); fallos++; }
+            } else {
+                st_log("FAIL: el clic no llego al boton Recomendados\n");
+                fallos++;
+            }
+        }
     }
 
     /* 5) selector de perfil */
@@ -535,6 +575,7 @@ static int selftest(void)
     frame_clic(100, 55);
     if (g_ui.pedir_escaneo) {
         procesar_ui();
+        aplicar_noaction();
         st_log("OK: Escanear (%s)\n", g_ui.mensaje);
     } else { st_log("FAIL: el clic no llego a Escanear\n"); fallos++; }
 
@@ -555,12 +596,17 @@ static int selftest(void)
             if (g_model.items[i].cat == BS_CAT_SERVICIOS &&
                 g_model.items[i].accion != BS_ACT_NINGUNA) total_cat++;
         frame_clic(60, 0);
-        for (y = 430; y <= 560 && !ok; y += 4) {
-            frame_clic(315, y);
-            if (contar_seleccionados() == total_cat && total_cat > 0) ok = 1;
+        if (total_cat == 0) {
+            st_log("SKIP: Marcar visibles (sin servicios accionables)\n");
+            ok = 1;
+        } else {
+            for (y = 430; y <= 560 && !ok; y += 4) {
+                frame_clic(315, y);
+                if (contar_seleccionados() == total_cat) ok = 1;
+            }
+            if (ok) st_log("OK: Marcar visibles (%d servicios)\n", total_cat);
+            else { st_log("FAIL: Marcar visibles no selecciono los %d\n", total_cat); fallos++; }
         }
-        if (ok) st_log("OK: Marcar visibles (%d servicios)\n", total_cat);
-        else { st_log("FAIL: Marcar visibles no selecciono los %d\n", total_cat); fallos++; }
     }
 
     /* 9) clic en una fila (no en el checkbox) tambien marca */
@@ -570,12 +616,16 @@ static int selftest(void)
         for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
         frame_clic(60, 0);
         antes = contar_seleccionados();
-        for (y = 150; y <= 600 && despues == 0; y += 4) {
-            frame_clic(400, y);
-            despues = contar_seleccionados();
+        if (contar_accionables() == 0) {
+            st_log("SKIP: clic en la fila (entorno sin items accionables)\n");
+        } else {
+            for (y = 150; y <= 600 && despues == 0; y += 4) {
+                frame_clic(400, y);
+                despues = contar_seleccionados();
+            }
+            if (despues > antes) st_log("OK: clic en la fila marca (%d)\n", despues);
+            else { st_log("FAIL: el clic en la fila no marca\n"); fallos++; }
         }
-        if (despues > antes) st_log("OK: clic en la fila marca (%d)\n", despues);
-        else { st_log("FAIL: el clic en la fila no marca\n"); fallos++; }
     }
 
     st_log("RESULTADO: %s (%d fallos)\n", fallos ? "FALLO" : "PASS", fallos);    if (g_st_log) { fclose(g_st_log); g_st_log = NULL; }

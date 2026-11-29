@@ -50,6 +50,11 @@ powershell -ExecutionPolicy Bypass -File lab\leer-resultados.ps1
 - Todo cambio se descarta al cerrar la ventana. Esa es la gracia.
 - No hay canal de comandos remoto: la comunicación es por la carpeta mapeada
   (`C:\lab` → `D:\proyectsVS\BootScope`).
+- **No hay servicios de terceros**: en un Windows limpio no existe nada
+  accionable, así que el test de interfaz marca `SKIP` en las pruebas de marcado
+  (no son fallos). Se puede reproducir en el host con `BS_NOACTION=1`.
+- Windows Sandbox admite **una sola instancia**: si queda una abierta, la
+  siguiente no arranca. Cerrá la ventana antes de repetir.
 
 ## Seguridad
 
