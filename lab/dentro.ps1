@@ -121,6 +121,14 @@ try {
 CorrerApp '--apply-check clean.wintemp --yes' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
 LogCat ("  archivo despues:   " + (Test-Path $archivo))
 
+LogCat "== int.takeown (menu contextual) =="
+$clave = 'HKLM:\SOFTWARE\Classes\*\shell\BootScopeTakeOwn'
+LogCat ("  antes:     " + (Test-Path -LiteralPath $clave))
+CorrerApp '--apply-check int.takeown --yes' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  despues:   " + (Test-Path -LiteralPath $clave))
+CorrerApp '--undo-last' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  restaurado:" + (Test-Path -LiteralPath $clave))
+
 $fallosCat = (Get-Content $cat -ErrorAction SilentlyContinue | Select-String 'FALLO|no existe').Count
 Log "  fallos del catalogo: $fallosCat"
 

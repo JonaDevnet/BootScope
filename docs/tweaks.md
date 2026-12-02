@@ -62,6 +62,16 @@ _El catálogo completo (32 entradas) está en `src/core/tweaks.c`; acá van las 
 | `game.svc.xboxgip` | Deshabilita Xbox Input | servicio `XboxGipSvc` | moderado |
 | `game.svc.xblauth` | Deshabilita autenticación Xbox Live | servicio `XblAuthManager` | moderado |
 
+## Integraciones (menú contextual)
+
+| id | Qué agrega | Claves | Reversible |
+|---|---|---|---|
+| `int.takeown` | "Tomar posesión" en archivos y carpetas (takeown + icacls) | `HKLM\SOFTWARE\Classes\*\shell\BootScopeTakeOwn` y `...\Directory\shell\...` | sí (borra el árbol) |
+| `int.cmd` | "Abrir con CMD" en carpetas | `HKLM\SOFTWARE\Classes\Directory\shell\BootScopeCmd` | sí |
+
+Se verifican releyendo el valor `command` de cada verbo. Si ya existen, se
+muestran como *Aplicada* y no se tocan.
+
 ## Tareas programadas
 
 La pestaña **Inicio** incluye las tareas con disparador de arranque, logon o

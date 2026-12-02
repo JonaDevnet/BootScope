@@ -91,6 +91,7 @@ static const char *accion_texto(const bs_item *it)
     case BS_ACT_REG_SET:                return "aplicar ajuste";
     case BS_ACT_TAREA_DESHABILITAR:     return "deshabilitar tarea";
     case BS_ACT_LIMPIAR:                return "limpiar (no reversible)";
+    case BS_ACT_VERBO_SHELL:            return "agregar al menu";
     default:
         if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
         return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
@@ -593,11 +594,12 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
     nk_label_colored(ctx, buf, NK_TEXT_LEFT, C_TEXT);
 
     if (cat == BS_CAT_PRIVACIDAD) {
-        static const char *grupos[5] = { "Todos", "Privacidad", "Sistema", "Explorador", "Gaming" };
-        nk_layout_row_begin(ctx, NK_DYNAMIC, 24, 5);
-        for (int k = 0; k < 5; k++) {
+        static const char *grupos[6] = { "Todos", "Privacidad", "Sistema",
+                                         "Explorador", "Gaming", "Integraciones" };
+        nk_layout_row_begin(ctx, NK_DYNAMIC, 24, 6);
+        for (int k = 0; k < 6; k++) {
             nk_bool act = (ui->filtro == k) ? nk_true : nk_false;
-            nk_layout_row_push(ctx, 0.20f);
+            nk_layout_row_push(ctx, 0.1666f);
             if (nk_selectable_label(ctx, grupos[k], NK_TEXT_CENTERED, &act))
                 ui->filtro = k;
         }

@@ -5,6 +5,7 @@
  */
 #include "actions.h"
 #include "clean.h"
+#include "integrations.h"
 #include "../sys/util.h"
 #include "../sys/sys.h"
 #include <windows.h>
@@ -349,6 +350,11 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
             /* sin respaldo: la limpieza no es reversible */
             r = clean_ejecutar(it->target, res, sizeof(res));
             break;
+        case BS_ACT_VERBO_SHELL:
+            fprintf(f, "verb\t%s\tnone\n", it->target);
+            fflush(f);
+            r = integracion_aplicar(it->target, res, sizeof(res));
+            break;
         default:
             continue;
         }
@@ -413,6 +419,8 @@ static int revertir_linea(char *linea)
     }
     if (!strcmp(linea, "task"))
         return bs_tarea_cambiar(t1, strcmp(t2, "enabled") == 0, res, sizeof(res));
+    if (!strcmp(linea, "verb"))
+        return integracion_quitar(t1, res, sizeof(res));
     return 0;
 }
 

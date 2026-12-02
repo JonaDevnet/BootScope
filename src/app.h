@@ -55,6 +55,7 @@ typedef enum {
     BS_ACT_RDP_DESHABILITAR,       /* target = "rdp", prev = fDenyTSConnections */
     BS_ACT_TAREA_DESHABILITAR,     /* target = ruta de la tarea, prev = enabled/disabled */
     BS_ACT_LIMPIAR,                /* target = "clean.temp" etc. NO reversible */
+    BS_ACT_VERBO_SHELL,            /* target = id de integracion (menu contextual) */
     BS_ACT_REG_SET,                /* target = "ROOT|clave|nombre", nuevo/prev codificados */
     BS_ACT_INFO                    /* no aplicable */
 } bs_accion;
