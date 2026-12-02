@@ -10,6 +10,7 @@
  */
 #include "../src/core/actions.h"
 #include "../src/sys/util.h"
+#include "../src/sys/sys.h"
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
@@ -174,7 +175,7 @@ static void probar_servicio(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[1/5] Servicio: Auto -> Manual -> Auto\n");
+    printf("\n[1/6] Servicio: Auto -> Manual -> Auto\n");
     if (!servicio_crear()) {
         fallo("crear servicio de prueba", "CreateService fallo (hace falta administrador)");
         return;
@@ -208,7 +209,7 @@ static void probar_autoinicio(void)
     char msg[256];
     int byte;
 
-    printf("\n[2/5] Autoinicio: deshabilitar -> habilitar\n");
+    printf("\n[2/6] Autoinicio: deshabilitar -> habilitar\n");
     if (!run_crear()) {
         fallo("crear valor Run de prueba", "no se pudo escribir HKCU");
         return;
@@ -247,7 +248,7 @@ static void probar_rdp(void)
     DWORD original = rdp_leer();
     char prev[8], msg[256];
 
-    printf("\n[3/5] RDP: habilitado -> bloqueado -> restaurado\n");
+    printf("\n[3/6] RDP: habilitado -> bloqueado -> restaurado\n");
     rdp_escribir(0);
     if (rdp_leer() == 0) ok("RDP habilitado como base");
     else fallo("RDP habilitado como base", "no se pudo poner en 0");
@@ -280,7 +281,7 @@ static void probar_respaldo(void)
 {
     const char *ruta = actions_last_backup();
 
-    printf("\n[5/5] Respaldo consumido tras deshacer\n");
+    printf("\n[6/6] Respaldo consumido tras deshacer\n");
     if (ruta && ruta[0]) {
         fallo("respaldo consumido al deshacer", "todavia queda una ruta activa");
     } else {
@@ -298,7 +299,7 @@ static void probar_registro(void)
     char msg[256];
     int okk = 0;
 
-    printf("\n[4/5] Tweak de registro: DWORD 0 -> 1 -> 0\n");
+    printf("\n[4/6] Tweak de registro: DWORD 0 -> 1 -> 0\n");
 
     if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, NULL, 0,
                         KEY_SET_VALUE, NULL, &k, NULL) != ERROR_SUCCESS) {
@@ -353,6 +354,82 @@ static void probar_registro(void)
     RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\BootScopeLab");
 }
 
+/* ---------------- tarea programada ---------------- */
+static int tarea_crear(void)
+{
+    wchar_t cmd[800], sys[MAX_PATH];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+    DWORD code = 1;
+
+    GetSystemDirectoryW(sys, MAX_PATH);
+    swprintf(cmd, 800,
+             L"\"%ls\\schtasks.exe\" /Create /TN \"\\BootScopeLabTask\" /SC ONLOGON "
+             L"/TR \"cmd.exe /c exit\" /F", sys);
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+        return 0;
+    WaitForSingleObject(pi.hProcess, 15000);
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return code == 0;
+}
+
+static void tarea_borrar(void)
+{
+    wchar_t cmd[800], sys[MAX_PATH];
+    STARTUPINFOW si;
+    PROCESS_INFORMATION pi;
+
+    GetSystemDirectoryW(sys, MAX_PATH);
+    swprintf(cmd, 800, L"\"%ls\\schtasks.exe\" /Delete /TN \"\\BootScopeLabTask\" /F", sys);
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    if (!CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+        return;
+    WaitForSingleObject(pi.hProcess, 15000);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+}
+
+static void probar_tarea(void)
+{
+    bs_model m;
+    bs_item *it;
+    char msg[256];
+
+    printf("\n[5/6] Tarea programada: deshabilitar -> habilitar\n");
+    if (!tarea_crear()) {
+        fallo("crear tarea de prueba", "schtasks /Create fallo");
+        return;
+    }
+    ok("tarea creada");
+
+    if (bs_tarea_estado("\\BootScopeLabTask") == 1) ok("estado inicial: habilitada");
+    else fallo("estado inicial: habilitada", "no coincide");
+
+    bs_model_init(&m);
+    it = item_nuevo(&m, BS_ACT_TAREA_DESHABILITAR, BS_RIESGO_SEGURO,
+                    "\\BootScopeLabTask", "enabled");
+    if (!it) { fallo("item de tarea", "sin memoria"); tarea_borrar(); return; }
+
+    if (actions_apply(&m, msg, sizeof(msg)) == 1) ok("aplicar deshabilitar tarea");
+    else fallo("aplicar deshabilitar tarea", msg);
+
+    if (bs_tarea_estado("\\BootScopeLabTask") == 0) ok("verificado: deshabilitada");
+    else fallo("verificado: deshabilitada", "sigue habilitada");
+
+    if (actions_undo(msg, sizeof(msg)) == 1) ok("deshacer tarea");
+    else fallo("deshacer tarea", msg);
+
+    if (bs_tarea_estado("\\BootScopeLabTask") == 1) ok("verificado: volvio a habilitada");
+    else fallo("verificado: volvio a habilitada", "no revirtio");
+
+    tarea_borrar();
+}
+
 int main(void)
 {
     const char *lab = getenv("BS_LAB");
@@ -379,10 +456,12 @@ int main(void)
     probar_autoinicio();
     probar_rdp();
     probar_registro();
+    probar_tarea();
     probar_respaldo();
 
     printf("\nRESULTADO: %s (%d pruebas, %d fallos)\n",
            fallos ? "FALLO" : "PASS", pruebas, fallos);
     return fallos;
 }
+
 

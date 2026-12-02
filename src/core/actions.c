@@ -5,6 +5,7 @@
  */
 #include "actions.h"
 #include "../sys/util.h"
+#include "../sys/sys.h"
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -332,6 +333,11 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
                 snprintf(res, sizeof(res), "objetivo invalido");
             break;
         }
+        case BS_ACT_TAREA_DESHABILITAR:
+            fprintf(f, "task\t%s\t%s\n", it->target, it->prev[0] ? it->prev : "enabled");
+            fflush(f);
+            r = bs_tarea_cambiar(it->target, 0, res, sizeof(res));
+            break;
         default:
             continue;
         }
@@ -382,6 +388,8 @@ static int revertir_linea(char *linea)
             return 0;
         return bs_reg_set_encoded(root, sub, nombre, t2, res, sizeof(res));
     }
+    if (!strcmp(linea, "task"))
+        return bs_tarea_cambiar(t1, strcmp(t2, "enabled") == 0, res, sizeof(res));
     return 0;
 }
 

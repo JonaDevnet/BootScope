@@ -14,6 +14,7 @@ set(BS_SOURCES
     src/sys/boot.c
     src/sys/scm.c
     src/sys/startup.c
+    src/sys/tasks.c
     src/sys/net.c
     src/sys/remote.c
     src/sys/hw.c
@@ -82,6 +83,8 @@ if(BS_BUILD_TESTS)
     )
     target_link_libraries(test_lab PRIVATE user32 advapi32)
 endif()
+
+
 
 
 

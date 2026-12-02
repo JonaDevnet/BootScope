@@ -27,7 +27,7 @@ static const struct nk_color C_WARN     = { 233, 178, 74, 255 };
 static const struct nk_color C_BAD      = { 232, 96, 96, 255 };
 
 static const char *TABS[BS_TAB_COUNT] = {
-    "Resumen", "Arranque", "Servicios", "Inicio", "Red y remoto", "Privacidad", "Hardware"
+    "Resumen", "Arranque", "Servicios", "Inicio", "Red y remoto", "Ajustes", "Hardware"
 };
 
 /* ------------------------------------------------------------------ */
@@ -89,6 +89,7 @@ static const char *accion_texto(const bs_item *it)
     case BS_ACT_RDP_DESHABILITAR:       return "bloquear RDP";
     case BS_ACT_PROCESO_TERMINAR:       return "terminar proceso";
     case BS_ACT_REG_SET:                return "aplicar ajuste";
+    case BS_ACT_TAREA_DESHABILITAR:     return "deshabilitar tarea";
     default:
         if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
         return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
@@ -451,7 +452,7 @@ static void panel_sidebar(struct nk_context *ctx, bs_model *m, bs_ui *ui)
         nk_spacing(ctx, 1);
         for (int c = 0; c < BS_CAT_COUNT; c++) {
             static const char *corto[BS_CAT_COUNT] = {
-                "Arranque", "Servicios", "Inicio", "Red", "Privacidad", "Hardware"
+                "Arranque", "Servicios", "Inicio", "Red", "Ajustes", "Hardware"
             };
             char buf[64];
             int n = 0, malos = 0;
@@ -580,6 +581,8 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
 
     for (int i = 0; i < m->n_items; i++) {
         if (m->items[i].cat != cat) continue;
+        if (cat == BS_CAT_PRIVACIDAD && ui->filtro > 0 &&
+            m->items[i].grupo != ui->filtro - 1) continue;
         n++;
         if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
     }
@@ -588,13 +591,29 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
     nk_layout_row_dynamic(ctx, 24, 1);
     nk_label_colored(ctx, buf, NK_TEXT_LEFT, C_TEXT);
 
+    if (cat == BS_CAT_PRIVACIDAD) {
+        static const char *grupos[5] = { "Todos", "Privacidad", "Sistema", "Explorador", "Gaming" };
+        nk_layout_row_begin(ctx, NK_DYNAMIC, 24, 5);
+        for (int k = 0; k < 5; k++) {
+            nk_bool act = (ui->filtro == k) ? nk_true : nk_false;
+            nk_layout_row_push(ctx, 0.20f);
+            if (nk_selectable_label(ctx, grupos[k], NK_TEXT_CENTERED, &act))
+                ui->filtro = k;
+        }
+        nk_layout_row_end(ctx);
+    }
+
     cabecera_tabla(ctx);
     nk_layout_row_dynamic(ctx, 296, 1);
     if (nk_group_begin(ctx, "tabla_cat", NK_WINDOW_BORDER)) {
         bs_item *lista[BS_MAX_ITEMS];
         int nl = 0;
-        for (int i = 0; i < m->n_items && nl < BS_MAX_ITEMS; i++)
-            if (m->items[i].cat == cat) lista[nl++] = &m->items[i];
+        for (int i = 0; i < m->n_items && nl < BS_MAX_ITEMS; i++) {
+            if (m->items[i].cat != cat) continue;
+            if (cat == BS_CAT_PRIVACIDAD && ui->filtro > 0 &&
+                m->items[i].grupo != ui->filtro - 1) continue;
+            lista[nl++] = &m->items[i];
+        }
         qsort(lista, (size_t)nl, sizeof(bs_item *), cmp_items);
         for (int i = 0; i < nl; i++)
             fila_item(ctx, m, ui, lista[i]);

@@ -6,7 +6,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.8.0 — medición detallada + catálogo de tweaks de privacidad.**
+> Estado: **v0.9.0 — tareas programadas y 32 ajustes reversibles.**
 
 ## Fases
 
@@ -21,6 +21,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.6.0 – 0.6.1 | Laboratorio Windows Sandbox + candados de seguridad | ✅ |
 | 0.7.0 | Desglose de 9 fases, historial de arranques, impacto medido | ✅ |
 | 0.8.0 | Catálogo de tweaks de privacidad con el mismo motor | ✅ |
+| 0.9.0 | Tareas programadas, ajustes de sistema/explorador/gaming y filtros | ✅ |
 
 ---
 
@@ -30,9 +31,9 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 |------|-------|
 | **Arranque** | Tiempo de firmware/UEFI (`Kernel-Boot` 30), **desglose de 9 fases** del evento 100 (carga, PnP, drivers, dispositivos, smss, servicios, perfil, Explorer, post-arranque), **historial de arranques** con mediana/mejor/delta, **impacto medido** por app/servicio/driver (101/102/103), inicio rápido (29), apagados sucios (41/6008) y drivers que no cargaron (7026). |
 | **Servicios** | Todos los servicios en inicio Automático con estado, tipo, retraso y ruta. Los de terceros se pueden pasar a Manual; los de Windows y los de seguridad quedan bloqueados. |
-| **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio y estado real según `StartupApproved`. |
+| **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio, estado real según `StartupApproved` y **tareas programadas** con disparador de boot/logon (se pueden deshabilitar y revertir). |
 | **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. |
-| **Privacidad** | 16 tweaks reversibles: Cortana, Copilot, Widgets, historial, portapapeles, búsqueda web, telemetría de Edge/Office, ID de publicidad y servicios de telemetría. Ver [docs/tweaks.md](docs/tweaks.md). |
+| **Ajustes** | 32 tweaks reversibles en 4 grupos filtrables: **Privacidad** (Cortana, Copilot, historial, telemetría), **Sistema** (backup del registro, SysMain, impresión), **Explorador** (extensiones, menús, Acceso rápido) y **Gaming** (DVR, captura, servicios Xbox). Ver [docs/tweaks.md](docs/tweaks.md). |
 | **Hardware** | BIOS y placa por SMBIOS, módulos de RAM (tamaño, velocidad, disparidad) y discos con tamaño, bus, medio y salud SMART NVMe. |
 
 ## Compilar

@@ -52,6 +52,7 @@ typedef enum {
     BS_ACT_AUTOINICIO_DESHABILITAR,/* target = "raiz|clave|valor", prev = bytes previos */
     BS_ACT_PROCESO_TERMINAR,       /* target = pid */
     BS_ACT_RDP_DESHABILITAR,       /* target = "rdp", prev = fDenyTSConnections */
+    BS_ACT_TAREA_DESHABILITAR,     /* target = ruta de la tarea, prev = enabled/disabled */
     BS_ACT_REG_SET,                /* target = "ROOT|clave|nombre", nuevo/prev codificados */
     BS_ACT_INFO                    /* no aplicable */
 } bs_accion;
@@ -71,6 +72,7 @@ typedef struct {
     char        prev[300];      /* estado previo para poder deshacer */
     char        nuevo[300];     /* valor a aplicar (tweaks de registro) */
     double      impacto_s;      /* tiempo medido en el arranque, si se conoce */
+    int         grupo;          /* 0 privacidad, 1 sistema, 2 explorador, 3 gaming */
     int         seleccionado;
     int         recomendado;    /* preseleccion del perfil Recomendado */
     int         aplicado;       /* 0 pendiente, 1 ok, -1 error */

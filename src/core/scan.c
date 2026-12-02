@@ -51,6 +51,7 @@ void bs_scan(bs_model *m)
     boot_collect(m);
     scm_collect(m);
     startup_collect(m);
+    tasks_collect(m);
     net_collect(m);
     remote_collect(m);
     tweaks_collect(m);

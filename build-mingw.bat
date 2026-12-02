@@ -27,7 +27,7 @@ gcc -std=c11 -O2 -Wall -Wextra ^
   -Isrc -Ivendor ^
   src\main.c src\app.c src\ui.c src\nk_impl.c ^
   src\sys\util.c src\sys\osinfo.c src\sys\boot.c src\sys\scm.c ^
-  src\sys\startup.c src\sys\net.c src\sys\remote.c src\sys\hw.c ^
+  src\sys\startup.c src\sys\tasks.c src\sys\net.c src\sys\remote.c src\sys\hw.c ^
   src\core\scan.c src\core\checks.c src\core\score.c src\core\report.c src\core\actions.c src\core\history.c src\core\tweaks.c ^
   -o %OUT%\bootscope.exe ^
   -mwindows -luser32 -lgdi32 -lmsimg32 -lshell32 -ladvapi32 -lwevtapi -liphlpapi -lws2_32 -lole32
@@ -41,11 +41,11 @@ echo Listo: %OUT%\bootscope.exe
 rem --- pruebas (para el laboratorio y CI) ---
 echo Compilando pruebas...
 gcc -std=c11 -O2 -w -Isrc -Ivendor ^
-  tests\test_actions.c src\core\actions.c src\sys\util.c src\app.c ^
+  tests\test_actions.c src\core\actions.c src\sys\util.c src\sys\tasks.c src\app.c ^
   -o %OUT%\test_actions.exe -luser32 -ladvapi32
 
 gcc -std=c11 -O2 -w -Isrc -Ivendor ^
-  tests\test_lab.c src\core\actions.c src\sys\util.c src\app.c ^
+  tests\test_lab.c src\core\actions.c src\sys\util.c src\sys\tasks.c src\app.c ^
   -o %OUT%\test_lab.exe -luser32 -ladvapi32
 
 if errorlevel 1 (
@@ -55,5 +55,7 @@ if errorlevel 1 (
 )
 
 endlocal
+
+
 
 

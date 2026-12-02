@@ -21,6 +21,7 @@ typedef struct {
     const wchar_t *texto;
     bs_riesgo      riesgo;
     int            recomendado;
+    int            grupo;       /* 0 privacidad, 1 sistema, 2 explorador, 3 gaming */
 } tweak_reg;
 
 static const tweak_reg CATALOGO[] = {
@@ -92,7 +93,66 @@ static const tweak_reg CATALOGO[] = {
     { "priv.errores", "Desactivar informes de errores",
       "Windows deja de enviar reportes de fallos a Microsoft.",
       0, L"SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting", L"Disabled",
-      0, 1, NULL, BS_RIESGO_SEGURO, 1 }
+      0, 1, NULL, BS_RIESGO_SEGURO, 1 },
+
+    /* ---------- sistema ---------- */
+    { "sys.backup.registro", "Activar respaldo del registro",
+      "Windows guarda una copia del registro cada 10 dias. Viene desactivado desde 1803.",
+      0, L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Configuration Manager",
+      L"EnablePeriodicBackup",
+      0, 1, NULL, BS_RIESGO_SEGURO, 1, 1 },
+
+    /* ---------- explorador ---------- */
+    { "exp.extensiones", "Mostrar extensiones de archivo",
+      "El Explorador muestra .exe, .pdf, etc. Ayuda a detectar archivos disfrazados.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"HideFileExt",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 2 },
+
+    { "exp.menus", "Menus mas rapidos",
+      "Reduce la demora de los menus de 400 ms a 100 ms.",
+      1, L"Control Panel\\Desktop", L"MenuShowDelay",
+      1, 0, L"100", BS_RIESGO_SEGURO, 1, 2 },
+
+    { "exp.acceso.recientes", "Quitar recientes del Acceso rapido",
+      "El Explorador deja de listar archivos recientes.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", L"ShowRecent",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 2 },
+
+    { "exp.acceso.frecuentes", "Quitar frecuentes del Acceso rapido",
+      "El Explorador deja de listar carpetas frecuentes.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", L"ShowFrequent",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 2 },
+
+    { "exp.transparencia", "Desactivar transparencia",
+      "Quita el efecto translucido del menu Inicio y la barra de tareas.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"EnableTransparency",
+      0, 0, NULL, BS_RIESGO_SEGURO, 0, 2 },
+
+    { "exp.reloj.segundos", "Reloj con segundos",
+      "La barra de tareas muestra horas:minutos:segundos.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"ShowSecondsInSystemClock",
+      0, 1, NULL, BS_RIESGO_SEGURO, 0, 2 },
+
+    { "exp.compacto", "Modo compacto del Explorador",
+      "Reduce el espacio entre elementos para ver mas filas.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"UseCompactMode",
+      0, 1, NULL, BS_RIESGO_SEGURO, 0, 2 },
+
+    /* ---------- gaming ---------- */
+    { "game.dvr", "Desactivar Game DVR",
+      "Apaga la grabacion en segundo plano de la Xbox Game Bar.",
+      1, L"System\\GameConfigStore", L"GameDVR_Enabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 3 },
+
+    { "game.captura", "Desactivar captura en segundo plano",
+      "Complemento del anterior: no captura clips automaticamente.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", L"AppCaptureEnabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 3 },
+
+    { "game.modo", "Desactivar modo juego",
+      "Quita la prioridad automatica de juegos; algunos equipos rinden mejor asi.",
+      1, L"Software\\Microsoft\\GameBar", L"AutoGameModeEnabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 0, 3 }
 };
 
 static const char *texto_inicio(DWORD t)
@@ -126,7 +186,8 @@ static DWORD servicio_inicio(const wchar_t *nombre)
 }
 
 static void tweak_servicio(bs_model *m, const wchar_t *nombre, const char *check,
-                           const char *titulo, const char *detalle, bs_riesgo riesgo)
+                           const char *titulo, const char *detalle, bs_riesgo riesgo,
+                           int grupo)
 {
     DWORD tipo = servicio_inicio(nombre);
     bs_item *it;
@@ -137,6 +198,7 @@ static void tweak_servicio(bs_model *m, const wchar_t *nombre, const char *check
     it = bs_add_item(m);
     if (!it) return;
     it->cat = BS_CAT_PRIVACIDAD;
+    it->grupo = grupo;
     snprintf(it->check_id, sizeof(it->check_id), "%s", check);
     snprintf(it->titulo, sizeof(it->titulo), "%s", titulo);
     snprintf(it->detalle, sizeof(it->detalle), "%s", detalle);
@@ -187,6 +249,7 @@ void tweaks_collect(bs_model *m)
         it = bs_add_item(m);
         if (!it) return;
         it->cat = BS_CAT_PRIVACIDAD;
+        it->grupo = t->grupo;
         snprintf(it->check_id, sizeof(it->check_id), "%s", t->id);
         snprintf(it->titulo, sizeof(it->titulo), "%s", t->titulo);
         snprintf(it->detalle, sizeof(it->detalle), "%s", t->detalle);
@@ -213,10 +276,36 @@ void tweaks_collect(bs_model *m)
                    "Desactivar telemetria (DiagTrack)",
                    "Servicio de telemetria de Windows. Deshabilitarlo reduce actividad en segundo plano; "
                    "algunas funciones de comentarios y diagnosticos dejan de funcionar.",
-                   BS_RIESGO_MODERADO);
+                   BS_RIESGO_MODERADO, 0);
 
     tweak_servicio(m, L"dmwappushservice", "priv.svc.dmwappush",
                    "Desactivar WAP push (telemetria)",
                    "Servicio de gestion de dispositivos usado por el diagnostico. Reversible.",
-                   BS_RIESGO_MODERADO);
+                   BS_RIESGO_MODERADO, 0);
+
+    tweak_servicio(m, L"SysMain", "sys.svc.sysmain",
+                   "Desactivar SysMain (Superfetch)",
+                   "Libera memoria y disco en algunos equipos; en HDD suele empeorar el arranque. "
+                   "Medi antes y despues de aplicarlo.",
+                   BS_RIESGO_MODERADO, 1);
+
+    tweak_servicio(m, L"Spooler", "sys.svc.print",
+                   "Desactivar cola de impresion",
+                   "Apaga el servicio de impresion. No lo apliques si usas impresoras.",
+                   BS_RIESGO_MODERADO, 1);
+
+    tweak_servicio(m, L"Fax", "sys.svc.fax",
+                   "Desactivar servicio Fax",
+                   "Servicio de fax heredado. Seguro de deshabilitar en equipos sin modem.",
+                   BS_RIESGO_SEGURO, 1);
+
+    tweak_servicio(m, L"XboxGipSvc", "game.svc.xboxgip",
+                   "Desactivar Xbox Input (XboxGipSvc)",
+                   "Solo necesario para mandos Xbox. Reversible.",
+                   BS_RIESGO_MODERADO, 3);
+
+    tweak_servicio(m, L"XblAuthManager", "game.svc.xblauth",
+                   "Desactivar autenticacion Xbox Live",
+                   "Solo necesario para juegos de Xbox/Game Pass. Reversible.",
+                   BS_RIESGO_MODERADO, 3);
 }

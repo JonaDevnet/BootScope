@@ -62,3 +62,9 @@ tienen acciÃ³n.
 Cada Ã­tem descuenta puntos de su categorÃ­a: alto 15, moderado 7, seguro 2.
 El total es el promedio ponderado: arranque 40 %, servicios 25 %, inicio 10 %,
 red 15 %, hardware 10 %. Un Ã­tem *protegido* o informativo no descuenta.
+
+## Tareas programadas
+
+| check_id | Qué detecta | Acción | Reversible |
+|---|---|---|---|
+| inicio.tarea | Tarea con trigger de boot/logon/registro | deshabilitar con schtasks | sí |

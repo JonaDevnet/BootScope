@@ -8,6 +8,10 @@ Cada fila es una entrada del catálogo (`src/core/tweaks.c`). Todos son
 
 ## Privacidad y telemetría
 
+_El catálogo completo (32 entradas) está en `src/core/tweaks.c`; acá van las de cada grupo._
+
+### Privacidad
+
 | id | Qué hace | Clave | Riesgo |
 |---|---|---|---|
 | `priv.cortana` | Desactiva Cortana | `HKLM\...\Windows Search\AllowCortana=0` | seguro |
@@ -26,6 +30,49 @@ Cada fila es una entrada del catálogo (`src/core/tweaks.c`). Todos son
 | `priv.errores` | Sin informes de errores | `HKLM\...\Windows Error Reporting\Disabled=1` | seguro |
 | `priv.svc.diagtrack` | Deshabilita el servicio DiagTrack | servicio `DiagTrack` | moderado |
 | `priv.svc.dmwappush` | Deshabilita WAP push | servicio `dmwappushservice` | moderado |
+
+### Sistema
+
+| id | Qué hace | Clave | Riesgo |
+|---|---|---|---|
+| `sys.backup.registro` | Reactiva el respaldo periódico del registro cada 10 días | `HKLM\...\Configuration Manager\EnablePeriodicBackup=1` | seguro |
+| `sys.svc.sysmain` | Deshabilita SysMain (Superfetch) | servicio `SysMain` | moderado |
+| `sys.svc.print` | Deshabilita la cola de impresión | servicio `Spooler` | moderado |
+| `sys.svc.fax` | Deshabilita el servicio Fax | servicio `Fax` | seguro |
+
+### Explorador
+
+| id | Qué hace | Clave | Riesgo |
+|---|---|---|---|
+| `exp.extensiones` | Muestra las extensiones de archivo | `HKCU\...\Advanced\HideFileExt=0` | seguro |
+| `exp.menus` | Menús más rápidos (400 → 100 ms) | `HKCU\Control Panel\Desktop\MenuShowDelay="100"` | seguro |
+| `exp.acceso.recientes` | Quita recientes del Acceso rápido | `HKCU\...\Explorer\ShowRecent=0` | seguro |
+| `exp.acceso.frecuentes` | Quita frecuentes del Acceso rápido | `HKCU\...\Explorer\ShowFrequent=0` | seguro |
+| `exp.transparencia` | Desactiva la transparencia | `HKCU\...\Personalize\EnableTransparency=0` | seguro |
+| `exp.reloj.segundos` | Reloj con segundos | `HKCU\...\Advanced\ShowSecondsInSystemClock=1` | seguro |
+| `exp.compacto` | Modo compacto del Explorador | `HKCU\...\Advanced\UseCompactMode=1` | seguro |
+
+### Gaming
+
+| id | Qué hace | Clave | Riesgo |
+|---|---|---|---|
+| `game.dvr` | Desactiva Game DVR | `HKCU\System\GameConfigStore\GameDVR_Enabled=0` | seguro |
+| `game.captura` | Desactiva la captura en segundo plano | `HKCU\...\GameDVR\AppCaptureEnabled=0` | seguro |
+| `game.modo` | Desactiva el modo juego | `HKCU\...\GameBar\AutoGameModeEnabled=0` | seguro |
+| `game.svc.xboxgip` | Deshabilita Xbox Input | servicio `XboxGipSvc` | moderado |
+| `game.svc.xblauth` | Deshabilita autenticación Xbox Live | servicio `XblAuthManager` | moderado |
+
+## Tareas programadas
+
+La pestaña **Inicio** incluye las tareas con disparador de arranque, logon o
+registro (49 en un equipo típico). Se pueden deshabilitar y revertir:
+
+- Inventario con `schtasks /Query` + lectura del XML de la tarea.
+- Acción: `schtasks /Change /DISABLE`, verificada releyendo el XML.
+- Reversión con `/ENABLE`.
+- Se marcan como recomendadas las tareas de telemetría conocidas
+  (`ProgramDataUpdater`, `Compatibility Appraiser`, `Proxy`, `Consolidator`,
+  `DmClient`, `QueueReporting`).
 
 ## Cómo se comportan en la app
 
