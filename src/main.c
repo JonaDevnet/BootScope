@@ -364,7 +364,7 @@ static int modo_consola(int argc, wchar_t **argv)
     int i;
     const wchar_t *report = NULL;
     const wchar_t *apply_id = NULL;
-    int scan = 0, salir = 0, redact = 1, undo = 0;
+    int scan = 0, salir = 0, redact = 1, undo = 0, auto_yes = 0;
 
     for (i = 1; i < argc; i++) {
         if (!wcscmp(argv[i], L"--help") || !wcscmp(argv[i], L"-h")) {
@@ -374,6 +374,7 @@ static int modo_consola(int argc, wchar_t **argv)
             printf("  --scan                  analiza e imprime un resumen\n");
             printf("  --report [ruta]         analiza y escribe un JSON (por defecto junto al .exe)\n");
             printf("  --apply-check <id>      aplica un chequeo por su id (requiere administrador)\n");
+            printf("  --yes                   no pedir confirmacion al aplicar (automatizacion)\n");
             printf("  --undo-last             revierte el respaldo mas reciente\n");
             printf("  --no-redact             no oculta IPs ni datos del equipo en el JSON\n");
             printf("  --version               version\n");
@@ -396,6 +397,7 @@ static int modo_consola(int argc, wchar_t **argv)
             if (i + 1 < argc && argv[i + 1][0] != L'-') apply_id = argv[++i];
         }
         if (!wcscmp(argv[i], L"--undo-last")) { salir = 1; undo = 1; }
+        if (!wcscmp(argv[i], L"--yes")) auto_yes = 1;
         if (!wcscmp(argv[i], L"--no-redact")) redact = 0;
     }
 
@@ -408,6 +410,7 @@ static int modo_consola(int argc, wchar_t **argv)
         if (undo || apply_id) {
             char msg[256];
             int r;
+            actions_set_confirmacion(auto_yes ? 0 : 1);
             if (undo) {
                 r = actions_undo(msg, sizeof(msg));
                 printf("undo: %d  %s\n", r, msg);

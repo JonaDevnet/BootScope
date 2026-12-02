@@ -14,6 +14,12 @@
 #include <wchar.h>
 
 static char g_ultimo_respaldo[MAX_PATH];
+static int  g_confirmar = 1;
+
+void actions_set_confirmacion(int activa)
+{
+    g_confirmar = activa;
+}
 
 const char *actions_last_backup(void)
 {
@@ -271,7 +277,7 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
         return 0;
     }
 
-    if (altos > 0) {
+    if (altos > 0 && g_confirmar) {
         char texto[512];
         snprintf(texto, sizeof(texto),
                  "Vas a aplicar %d cambios, de los cuales %d son de riesgo ALTO "
@@ -353,17 +359,29 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
     }
     fclose(f);
 
-    /* si no se aplico nada, no dejamos un respaldo vacio que confunda al deshacer */
-    if (ok == 0 && errores > 0) {
-        DeleteFileA(ruta);
-        g_ultimo_respaldo[0] = 0;
-    } else if (ok > 0) {
-        snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", ruta);
+    /* sin acciones reversibles (solo limpieza) no dejamos un respaldo vacio */
+    {
+        long tam = 0;
+        FILE *chk = fopen(ruta, "rb");
+        if (chk) {
+            fseek(chk, 0, SEEK_END);
+            tam = ftell(chk);
+            fclose(chk);
+        }
+        if (ok == 0 || tam <= 21) {
+            DeleteFileA(ruta);
+            g_ultimo_respaldo[0] = 0;
+        } else {
+            snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", ruta);
+        }
     }
     {
         const char *nombre = strrchr(ruta, '\\');
-        snprintf(msg, msgsz, "%d aplicados, %d errores. Respaldo: %s",
-                 ok, errores, ok > 0 ? (nombre ? nombre + 1 : ruta) : "-");
+        if (ok > 0 && g_ultimo_respaldo[0])
+            snprintf(msg, msgsz, "%d aplicados, %d errores. Respaldo: %s",
+                     ok, errores, nombre ? nombre + 1 : ruta);
+        else
+            snprintf(msg, msgsz, "%d aplicados, %d errores.", ok, errores);
     }
     return ok;
 }

@@ -109,6 +109,18 @@ LogCat ("  despues:   " + (Get-Service DiagTrack).StartType)
 CorrerApp '--undo-last' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
 LogCat ("  restaurado:" + (Get-Service DiagTrack).StartType)
 
+LogCat "== clean.wintemp (limpieza, no reversible) =="
+$rutaTemp = 'C:\Windows\Temp'
+$archivo = Join-Path $rutaTemp 'bootscope-lab.bin'
+try {
+    [IO.File]::WriteAllBytes($archivo, (New-Object byte[] (5MB)))
+    LogCat ("  archivo de prueba: creado (5 MB)")
+} catch {
+    LogCat ("  archivo de prueba: no se pudo crear ($($_.Exception.Message))")
+}
+CorrerApp '--apply-check clean.wintemp --yes' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  archivo despues:   " + (Test-Path $archivo))
+
 $fallosCat = (Get-Content $cat -ErrorAction SilentlyContinue | Select-String 'FALLO|no existe').Count
 Log "  fallos del catalogo: $fallosCat"
 

@@ -17,4 +17,7 @@ int actions_undo(char *msg, size_t msgsz);
 
 const char *actions_last_backup(void);
 
+/* 0 = no mostrar el dialogo de confirmacion (automatizacion / laboratorio) */
+void actions_set_confirmacion(int activa);
+
 #endif /* BS_ACTIONS_H */
