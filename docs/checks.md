@@ -68,3 +68,13 @@ red 15 %, hardware 10 %. Un Ã­tem *protegido* o informativo no descuenta.
 | check_id | Qué detecta | Acción | Reversible |
 |---|---|---|---|
 | inicio.tarea | Tarea con trigger de boot/logon/registro | deshabilitar con schtasks | sí |
+
+## Limpieza
+
+| check_id | Qué mide | Acción | Reversible |
+|---|---|---|---|
+| clean.temp | %TEMP% del usuario | borrar con confirmación | no |
+| clean.wintemp | C:\\Windows\\Temp | ídem | no |
+| clean.update | SoftwareDistribution\\Download | ídem (detiene wuauserv) | no |
+| clean.dumps | C:\\Windows\\Minidump | ídem | no |
+| clean.reciclador | Papelera de reciclaje | vaciar | no |

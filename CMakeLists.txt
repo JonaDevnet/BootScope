@@ -25,6 +25,7 @@ set(BS_SOURCES
     src/core/actions.c
     src/core/history.c
     src/core/tweaks.c
+    src/core/clean.c
 )
 
 add_executable(bootscope WIN32 ${BS_SOURCES})
@@ -83,6 +84,8 @@ if(BS_BUILD_TESTS)
     )
     target_link_libraries(test_lab PRIVATE user32 advapi32)
 endif()
+
+
 
 
 

@@ -31,6 +31,7 @@ typedef enum {
     BS_CAT_INICIO,
     BS_CAT_RED,
     BS_CAT_PRIVACIDAD,
+    BS_CAT_LIMPIEZA,
     BS_CAT_HARDWARE,
     BS_CAT_COUNT
 } bs_cat;
@@ -53,6 +54,7 @@ typedef enum {
     BS_ACT_PROCESO_TERMINAR,       /* target = pid */
     BS_ACT_RDP_DESHABILITAR,       /* target = "rdp", prev = fDenyTSConnections */
     BS_ACT_TAREA_DESHABILITAR,     /* target = ruta de la tarea, prev = enabled/disabled */
+    BS_ACT_LIMPIAR,                /* target = "clean.temp" etc. NO reversible */
     BS_ACT_REG_SET,                /* target = "ROOT|clave|nombre", nuevo/prev codificados */
     BS_ACT_INFO                    /* no aplicable */
 } bs_accion;

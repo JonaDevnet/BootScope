@@ -7,6 +7,7 @@
 #include "checks.h"
 #include "history.h"
 #include "tweaks.h"
+#include "clean.h"
 #include "../sys/sys.h"
 #include "../sys/util.h"
 #include <string.h>
@@ -55,6 +56,7 @@ void bs_scan(bs_model *m)
     net_collect(m);
     remote_collect(m);
     tweaks_collect(m);
+    clean_collect(m);
     hw_collect(m);
 
     asignar_impactos(m);

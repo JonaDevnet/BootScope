@@ -6,7 +6,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.9.0 — tareas programadas y 32 ajustes reversibles.**
+> Estado: **v0.10.0 — limpieza medida + tareas programadas + 32 ajustes reversibles.**
 
 ## Fases
 
@@ -22,6 +22,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.7.0 | Desglose de 9 fases, historial de arranques, impacto medido | ✅ |
 | 0.8.0 | Catálogo de tweaks de privacidad con el mismo motor | ✅ |
 | 0.9.0 | Tareas programadas, ajustes de sistema/explorador/gaming y filtros | ✅ |
+| 0.10.0 | Limpieza medida (tamaño por objetivo, confirmación y MB liberados) | ✅ |
 
 ---
 
@@ -34,6 +35,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio, estado real según `StartupApproved` y **tareas programadas** con disparador de boot/logon (se pueden deshabilitar y revertir). |
 | **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. |
 | **Ajustes** | 32 tweaks reversibles en 4 grupos filtrables: **Privacidad** (Cortana, Copilot, historial, telemetría), **Sistema** (backup del registro, SysMain, impresión), **Explorador** (extensiones, menús, Acceso rápido) y **Gaming** (DVR, captura, servicios Xbox). Ver [docs/tweaks.md](docs/tweaks.md). |
+| **Limpieza** | Tamaño de temporales de usuario y Windows, caché de Update, volcados y papelera. Se aplica con confirmación (es la única parte **no reversible**) y reporta los MB liberados. |
 | **Hardware** | BIOS y placa por SMBIOS, módulos de RAM (tamaño, velocidad, disparidad) y discos con tamaño, bus, medio y salud SMART NVMe. |
 
 ## Compilar

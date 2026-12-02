@@ -23,7 +23,7 @@ void score_compute(bs_model *m)
     for (int i = 0; i < m->n_items; i++) {
         bs_item *it = &m->items[i];
         int c = (int)it->cat;
-        if (it->cat == BS_CAT_PRIVACIDAD) continue;   /* los tweaks son opcionales */
+        if (it->cat == BS_CAT_PRIVACIDAD || it->cat == BS_CAT_LIMPIEZA) continue;
         if (c < 0 || c >= BS_CAT_COUNT) continue;
         switch (it->riesgo) {
         case BS_RIESGO_ALTO:     ded[c] += 15; criticos++;  break;

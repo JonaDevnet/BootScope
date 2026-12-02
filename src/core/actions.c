@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "actions.h"
+#include "clean.h"
 #include "../sys/util.h"
 #include "../sys/sys.h"
 #include <windows.h>
@@ -274,8 +275,8 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
         char texto[512];
         snprintf(texto, sizeof(texto),
                  "Vas a aplicar %d cambios, de los cuales %d son de riesgo ALTO "
-                 "(deshabilitar accesos remotos).\n\n"
-                 "Se va a guardar un respaldo para poder deshacerlo.\n\n¿Continuar?",
+                 "(acciones dificiles de revertir o que liberan espacio sin vuelta atras).\n\n"
+                 "Se guardara un respaldo cuando sea posible.\n\n¿Continuar?",
                  n, altos);
         if (MessageBoxA(NULL, texto, "BootScope - confirmar",
                         MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON2) != IDYES) {
@@ -337,6 +338,10 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
             fprintf(f, "task\t%s\t%s\n", it->target, it->prev[0] ? it->prev : "enabled");
             fflush(f);
             r = bs_tarea_cambiar(it->target, 0, res, sizeof(res));
+            break;
+        case BS_ACT_LIMPIAR:
+            /* sin respaldo: la limpieza no es reversible */
+            r = clean_ejecutar(it->target, res, sizeof(res));
             break;
         default:
             continue;
