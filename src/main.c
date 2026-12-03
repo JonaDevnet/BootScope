@@ -121,6 +121,33 @@ static void consola(void)
     SetConsoleOutputCP(CP_UTF8);
 }
 
+static void imprimir_plan(const bs_model *m)
+{
+    int total = 0, altos = 0, no_rev = 0;
+
+    printf("Plan (sin aplicar):\n");
+    for (int i = 0; i < m->n_items; i++) {
+        const bs_item *it = &m->items[i];
+        if (!it->seleccionado || it->accion == BS_ACT_NINGUNA) continue;
+        total++;
+        if (it->riesgo >= BS_RIESGO_ALTO) altos++;
+        if (it->accion == BS_ACT_LIMPIAR) no_rev++;
+        printf("  [%-9s] %s\n      accion: %s\n",
+               bs_riesgo_nombre(it->riesgo), it->titulo, bs_accion_texto(it));
+        if (it->target[0])
+            printf("      objeto: %s\n", it->target);
+        if (it->accion == BS_ACT_REG_SET && (it->prev[0] || it->nuevo[0]))
+            printf("      antes: %s\n      nuevo: %s\n",
+                   it->prev[0] ? it->prev : "AUSENTE",
+                   it->nuevo[0] ? it->nuevo : "?");
+        else if (it->prev[0] && it->accion != BS_ACT_DNS_SET &&
+                 it->accion != BS_ACT_HOSTS_EDIT)
+            printf("      antes: %s\n", it->prev);
+    }
+    printf("\nTotal: %d cambio%s (%d de riesgo alto, %d no reversible%s)\n",
+           total, total == 1 ? "" : "s", altos, no_rev, no_rev == 1 ? "" : "s");
+}
+
 static void imprimir_resumen(FILE *out, const bs_model *m)
 {
     fprintf(out, "BootScope %s\n", bs_version());
@@ -343,6 +370,12 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
     }
 
+    if (msg == WM_KEYDOWN && wp == VK_ESCAPE && g_ui.ver_plan) {
+        g_ui.ver_plan = 0;
+        InvalidateRect(hwnd, NULL, FALSE);
+        return 0;
+    }
+
     if (g_ctx && es_mensaje_entrada(msg)) {
         dbg_log("MSG %u wp=%u lp=%ld\n", msg, (unsigned)wp, (long)lp);
         if (g_n_eventos < BS_MAX_EVENTOS) {
@@ -364,7 +397,7 @@ static int modo_consola(int argc, wchar_t **argv)
     int i;
     const wchar_t *report = NULL;
     const wchar_t *apply_id = NULL;
-    int scan = 0, salir = 0, redact = 1, undo = 0, auto_yes = 0;
+    int scan = 0, salir = 0, redact = 1, undo = 0, auto_yes = 0, dry_run = 0;
 
     for (i = 1; i < argc; i++) {
         if (!wcscmp(argv[i], L"--help") || !wcscmp(argv[i], L"-h")) {
@@ -375,6 +408,7 @@ static int modo_consola(int argc, wchar_t **argv)
             printf("  --report [ruta]         analiza y escribe un JSON (por defecto junto al .exe)\n");
             printf("  --apply-check <id>      aplica un chequeo por su id (requiere administrador)\n");
             printf("  --yes                   no pedir confirmacion al aplicar (automatizacion)\n");
+            printf("  --dry-run               con --apply-check: muestra el plan sin aplicar\n");
             printf("  --undo-last             revierte el respaldo mas reciente\n");
             printf("  --no-redact             no oculta IPs ni datos del equipo en el JSON\n");
             printf("  --version               version\n");
@@ -398,6 +432,7 @@ static int modo_consola(int argc, wchar_t **argv)
         }
         if (!wcscmp(argv[i], L"--undo-last")) { salir = 1; undo = 1; }
         if (!wcscmp(argv[i], L"--yes")) auto_yes = 1;
+        if (!wcscmp(argv[i], L"--dry-run")) { salir = 1; dry_run = 1; }
         if (!wcscmp(argv[i], L"--no-redact")) redact = 0;
     }
 
@@ -410,6 +445,10 @@ static int modo_consola(int argc, wchar_t **argv)
         if (undo || apply_id) {
             char msg[256];
             int r;
+            if (dry_run && !apply_id) {
+                printf("--dry-run requiere --apply-check <id>\n");
+                return 1;
+            }
             actions_set_confirmacion(auto_yes ? 0 : 1);
             if (undo) {
                 r = actions_undo(msg, sizeof(msg));
@@ -425,6 +464,10 @@ static int modo_consola(int argc, wchar_t **argv)
                     }
                 if (!encontrados) {
                     printf("no existe el chequeo '%s'\n", id);
+                    return 1;
+                }
+                if (dry_run) {
+                    imprimir_plan(&m);
                     return 1;
                 }
                 r = actions_apply(&m, msg, sizeof(msg));
@@ -635,6 +678,25 @@ static int selftest(void)
             } else {
                 st_log("FAIL: el clic no llego al boton Recomendados\n");
                 fallos++;
+            }
+        }
+    }
+
+    /* 4b) Aplicar abre el plan y Cancelar lo cierra */
+    {
+        if (contar_seleccionados() == 0) {
+            st_log("SKIP: plan (sin seleccion)\n");
+        } else {
+            g_ui.ver_plan = 0;
+            frame_clic(461, 55);
+            if (!g_ui.ver_plan) {
+                st_log("FAIL: Aplicar no abrio el plan\n");
+                fallos++;
+            } else if (frame_clic(345, 608), g_ui.ver_plan) {
+                st_log("FAIL: Cancelar no cerro el plan\n");
+                fallos++;
+            } else {
+                st_log("OK: Aplicar abre el plan y Cancelar lo cierra\n");
             }
         }
     }

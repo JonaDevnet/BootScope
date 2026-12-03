@@ -215,6 +215,7 @@ typedef struct {
 const char *bs_version(void);
 const char *bs_cat_nombre(bs_cat c);
 const char *bs_riesgo_nombre(bs_riesgo r);
+const char *bs_accion_texto(const bs_item *it);
 int         bs_item_es_revision(const bs_item *it);
 void        bs_model_init(bs_model *m);
 bs_item    *bs_add_item(bs_model *m);

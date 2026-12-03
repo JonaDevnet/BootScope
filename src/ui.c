@@ -1,4 +1,4 @@
-﻿/*
+/*
  * BootScope - interfaz Nuklear sobre Win32/GDI
  * Copyright (c) 2026 Jonathan Rinaldi (JonaDevnet)
  * SPDX-License-Identifier: MIT
@@ -78,27 +78,7 @@ static struct nk_color puntaje_color(int p)
     return C_BAD;
 }
 
-/* que hace exactamente "Aplicar" sobre este item */
-static const char *accion_texto(const bs_item *it)
-{
-    switch (it->accion) {
-    case BS_ACT_SERVICIO_MANUAL:        return "pasar a Manual";
-    case BS_ACT_SERVICIO_DESHABILITAR:  return "deshabilitar";
-    case BS_ACT_SERVICIO_DETENER:       return "detener";
-    case BS_ACT_AUTOINICIO_DESHABILITAR:return "quitar del inicio";
-    case BS_ACT_RDP_DESHABILITAR:       return "bloquear RDP";
-    case BS_ACT_PROCESO_TERMINAR:       return "terminar proceso";
-    case BS_ACT_REG_SET:                return "aplicar ajuste";
-    case BS_ACT_TAREA_DESHABILITAR:     return "deshabilitar tarea";
-    case BS_ACT_LIMPIAR:                return "limpiar (no reversible)";
-    case BS_ACT_VERBO_SHELL:            return "agregar al menu";
-    case BS_ACT_DNS_SET:                return "cambiar DNS (reversible)";
-    case BS_ACT_HOSTS_EDIT:             return "respaldar y editar HOSTS";
-    default:
-        if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
-        return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
-    }
-}
+/* bs_accion_texto vive en app.c para compartirlo con la CLI */
 
 /* ------------------------------------------------------------------ */
 void ui_init_style(struct nk_context *ctx)
@@ -211,6 +191,46 @@ static struct nk_color impacto_color(double s)
     return C_TEXT_DIM;
 }
 
+static void plan_cambio(const bs_item *it, char *out, size_t outsz)
+{
+    switch (it->accion) {
+    case BS_ACT_SERVICIO_MANUAL:
+        snprintf(out, outsz, "%s -> manual", it->prev[0] ? it->prev : "auto");
+        break;
+    case BS_ACT_SERVICIO_DESHABILITAR:
+        snprintf(out, outsz, "%s -> deshabilitado", it->prev[0] ? it->prev : "auto");
+        break;
+    case BS_ACT_AUTOINICIO_DESHABILITAR:
+        snprintf(out, outsz, "habilitado -> deshabilitado");
+        break;
+    case BS_ACT_RDP_DESHABILITAR:
+        snprintf(out, outsz, "habilitado -> bloqueado");
+        break;
+    case BS_ACT_TAREA_DESHABILITAR:
+        snprintf(out, outsz, "habilitada -> deshabilitada");
+        break;
+    case BS_ACT_REG_SET:
+        snprintf(out, outsz, "%s -> %s",
+                 it->prev[0] ? it->prev : "AUSENTE",
+                 it->nuevo[0] ? it->nuevo : "?");
+        break;
+    case BS_ACT_DNS_SET: {
+        const char *p = strrchr(it->target, '|');
+        snprintf(out, outsz, "IPv4/IPv6 -> %s", p ? p + 1 : "DNS");
+        break;
+    }
+    case BS_ACT_HOSTS_EDIT:
+        snprintf(out, outsz, "copia -> Notepad");
+        break;
+    case BS_ACT_LIMPIAR:
+        snprintf(out, outsz, "borrar (sin vuelta atras)");
+        break;
+    default:
+        snprintf(out, outsz, "%s", bs_accion_texto(it));
+        break;
+    }
+}
+
 /* coincide con el texto de busqueda (titulo, detalle u objeto) */
 static int coincide(const bs_item *it, const char *q)
 {
@@ -273,11 +293,11 @@ static void fila_item(struct nk_context *ctx, bs_model *m, bs_ui *ui, bs_item *i
     else if (it->aplicado < 0)
         nk_label_colored(ctx, clip(b2, sizeof(b2), it->resultado, 18), NK_TEXT_LEFT, C_BAD);
     else if (!accionable)
-        nk_label_colored(ctx, accion_texto(it), NK_TEXT_LEFT, C_TEXT_DIM);
+        nk_label_colored(ctx, bs_accion_texto(it), NK_TEXT_LEFT, C_TEXT_DIM);
     else if (it->seleccionado)
-        nk_label_colored(ctx, accion_texto(it), NK_TEXT_LEFT, C_ACCENT);
+        nk_label_colored(ctx, bs_accion_texto(it), NK_TEXT_LEFT, C_ACCENT);
     else
-        nk_label_colored(ctx, accion_texto(it), NK_TEXT_LEFT, C_TEXT);
+        nk_label_colored(ctx, bs_accion_texto(it), NK_TEXT_LEFT, C_TEXT);
 
     nk_layout_row_end(ctx);
     (void)m;
@@ -423,17 +443,24 @@ static void panel_header(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 
         nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 6);
         nk_layout_row_push(ctx, 0.13f);
-        if (nk_button_label(ctx, "Escanear")) ui->pedir_escaneo = 1;
+        if (nk_button_label(ctx, "Escanear") && !ui->ver_plan) ui->pedir_escaneo = 1;
         nk_layout_row_push(ctx, 0.15f);
         snprintf(buf, sizeof(buf), "Recomendados (%d)", rec);
-        if (nk_button_label(ctx, buf)) ui->pedir_recomendados = 1;
+        if (nk_button_label(ctx, buf) && !ui->ver_plan) ui->pedir_recomendados = 1;
         nk_layout_row_push(ctx, 0.14f);
         snprintf(buf, sizeof(buf), "Aplicar (%d)", sel);
-        if (nk_button_label(ctx, buf)) ui->pedir_aplicar = 1;
+        if (nk_button_label(ctx, buf)) {
+            if (sel > 0) {
+                ui->ver_plan = 1;
+            } else {
+                snprintf(ui->mensaje, sizeof(ui->mensaje), "No hay nada seleccionado");
+                ui->mensaje_error = 1;
+            }
+        }
         nk_layout_row_push(ctx, 0.13f);
-        if (nk_button_label(ctx, "Deshacer")) ui->pedir_deshacer = 1;
+        if (nk_button_label(ctx, "Deshacer") && !ui->ver_plan) ui->pedir_deshacer = 1;
         nk_layout_row_push(ctx, 0.13f);
-        if (nk_button_label(ctx, "Exportar")) ui->pedir_exportar = 1;
+        if (nk_button_label(ctx, "Exportar") && !ui->ver_plan) ui->pedir_exportar = 1;
         nk_layout_row_push(ctx, 0.32f);
         if (ui->mensaje[0])
             nk_label_colored(ctx, clip(buf, sizeof(buf), ui->mensaje, 70), NK_TEXT_RIGHT,
@@ -442,7 +469,7 @@ static void panel_header(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 
         nk_layout_row_dynamic(ctx, 18, 1);
         nk_label_colored(ctx,
-            "1) Clic en una fila para marcarla.  2) Aplicar ejecuta lo marcado.  "
+            "1) Clic en una fila para marcarla.  2) Aplicar abre el plan y confirmas.  "
             "3) Deshacer lo revierte.  \"Recomendados\" marca solo lo que la app "
             "considera seguro segun el perfil.",
             NK_TEXT_LEFT, C_TEXT_DIM);
@@ -459,7 +486,7 @@ static void panel_sidebar(struct nk_context *ctx, bs_model *m, bs_ui *ui)
         for (int i = 0; i < BS_TAB_COUNT; i++) {
             nk_bool sel = (ui->tab == i) ? nk_true : nk_false;
             nk_layout_row_dynamic(ctx, 32, 1);
-            if (nk_selectable_label(ctx, TABS[i], NK_TEXT_LEFT, &sel))
+            if (nk_selectable_label(ctx, TABS[i], NK_TEXT_LEFT, &sel) && !ui->ver_plan)
                 ui->tab = i;
         }
         nk_layout_row_dynamic(ctx, 12, 1);
@@ -493,7 +520,7 @@ static void panel_sidebar(struct nk_context *ctx, bs_model *m, bs_ui *ui)
             for (int p = 0; p < 3; p++) {
                 nk_bool ps = (ui->perfil == p) ? nk_true : nk_false;
                 nk_layout_row_dynamic(ctx, 22, 1);
-                if (nk_selectable_label(ctx, perfiles[p], NK_TEXT_LEFT, &ps))
+                if (nk_selectable_label(ctx, perfiles[p], NK_TEXT_LEFT, &ps) && !ui->ver_plan)
                     ui->perfil = p;
             }
         }
@@ -684,12 +711,117 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
         for (int i = 0; i < m->n_items; i++)
             if (m->items[i].cat == cat && m->items[i].seleccionado &&
                 m->items[i].accion != BS_ACT_NINGUNA) sel_cat++;
-        snprintf(buf, sizeof(buf), "Aplicar %d cambio%s", sel_cat, sel_cat == 1 ? "" : "s");
-        if (nk_button_label(ctx, buf)) ui->pedir_aplicar = 1;
+        snprintf(buf, sizeof(buf), "Ver plan: %d cambio%s", sel_cat, sel_cat == 1 ? "" : "s");
+        if (nk_button_label(ctx, buf)) {
+            if (sel_cat > 0) {
+                ui->ver_plan = 1;
+            } else {
+                snprintf(ui->mensaje, sizeof(ui->mensaje), "No hay nada seleccionado");
+                ui->mensaje_error = 1;
+            }
+        }
     }
     nk_layout_row_end(ctx);
 
     panel_detalle(ctx, m, ui);
+}
+
+static void panel_plan(struct nk_context *ctx, bs_model *m, bs_ui *ui)
+{
+    char b1[220], b2[220], cambio[180];
+    int n = 0, altos = 0, no_rev = 0;
+
+    for (int i = 0; i < m->n_items; i++) {
+        const bs_item *it = &m->items[i];
+        if (!it->seleccionado || it->accion == BS_ACT_NINGUNA) continue;
+        n++;
+        if (it->riesgo >= BS_RIESGO_ALTO) altos++;
+        if (it->accion == BS_ACT_LIMPIAR) no_rev++;
+    }
+
+    if (!nk_popup_begin(ctx, NK_POPUP_STATIC, "Plan de cambios",
+                        NK_WINDOW_TITLE | NK_WINDOW_CLOSABLE | NK_WINDOW_BORDER |
+                        NK_WINDOW_NO_SCROLLBAR, nk_rect(26, 18, 980, 600))) {
+        ui->ver_plan = 0;
+        return;
+    }
+
+    nk_layout_row_dynamic(ctx, 22, 1);
+    snprintf(b1, sizeof(b1), "Se aplicaran %d cambio%s. Revisalos antes de confirmar.",
+             n, n == 1 ? "" : "s");
+    nk_label_colored(ctx, b1, NK_TEXT_LEFT, C_TEXT);
+
+    nk_layout_row_dynamic(ctx, 18, 1);
+    if (no_rev)
+        snprintf(b1, sizeof(b1),
+                 "%d accion%s NO reversible%s (limpieza): no se puede%s deshacer.",
+                 no_rev, no_rev == 1 ? "" : "es", no_rev == 1 ? "" : "s",
+                 no_rev == 1 ? "" : "n");
+    else
+        snprintf(b1, sizeof(b1), "Se guardara un respaldo y Deshacer podra revertirlo.");
+    nk_label_colored(ctx, b1, NK_TEXT_LEFT, no_rev ? C_BAD : C_OK);
+
+    if (altos) {
+        nk_layout_row_dynamic(ctx, 18, 1);
+        snprintf(b1, sizeof(b1), "%d cambio%s de riesgo alto pedira%s confirmacion extra.",
+                 altos, altos == 1 ? "" : "s", altos == 1 ? "" : "n");
+        nk_label_colored(ctx, b1, NK_TEXT_LEFT, C_WARN);
+    }
+
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 20, 4);
+    nk_layout_row_push(ctx, 0.40f); nk_label_colored(ctx, "Componente", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.20f); nk_label_colored(ctx, "Accion", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.12f); nk_label_colored(ctx, "Riesgo", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.28f); nk_label_colored(ctx, "Cambio", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_end(ctx);
+
+    nk_layout_row_dynamic(ctx, 330, 1);
+    if (nk_group_begin(ctx, "plan_lista", NK_WINDOW_BORDER)) {
+        int vistos = 0;
+        for (int i = 0; i < m->n_items; i++) {
+            const bs_item *it = &m->items[i];
+            if (!it->seleccionado || it->accion == BS_ACT_NINGUNA) continue;
+            vistos++;
+            plan_cambio(it, cambio, sizeof(cambio));
+            nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 4);
+            nk_layout_row_push(ctx, 0.40f);
+            nk_label(ctx, clip(b1, sizeof(b1), it->titulo, 46), NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 0.20f);
+            nk_label(ctx, bs_accion_texto(it), NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 0.12f);
+            nk_label_colored(ctx, bs_riesgo_nombre(it->riesgo), NK_TEXT_LEFT,
+                             riesgo_color(it->riesgo));
+            nk_layout_row_push(ctx, 0.28f);
+            nk_label_colored(ctx, clip(b2, sizeof(b2), cambio, 40), NK_TEXT_LEFT, C_TEXT_DIM);
+            nk_layout_row_end(ctx);
+        }
+        if (!vistos) {
+            nk_layout_row_dynamic(ctx, 24, 1);
+            nk_label_colored(ctx, "No hay cambios seleccionados.", NK_TEXT_LEFT, C_TEXT_DIM);
+        }
+        nk_group_end(ctx);
+    }
+
+    nk_layout_row_dynamic(ctx, 10, 1);
+    nk_spacing(ctx, 1);
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 28, 3);
+    nk_layout_row_push(ctx, 0.22f);
+    if (nk_button_label(ctx, "Cancelar")) {
+        nk_popup_close(ctx);
+        ui->ver_plan = 0;
+    }
+    nk_layout_row_push(ctx, 0.56f);
+    snprintf(b1, sizeof(b1), "Confirmar y aplicar %d cambio%s", n, n == 1 ? "" : "s");
+    if (n > 0 && nk_button_label(ctx, b1)) {
+        nk_popup_close(ctx);
+        ui->ver_plan = 0;
+        ui->pedir_aplicar = 1;
+    }
+    nk_layout_row_push(ctx, 0.22f);
+    nk_label_colored(ctx, "Esc para cerrar", NK_TEXT_RIGHT, C_TEXT_DIM);
+    nk_layout_row_end(ctx);
+
+    nk_popup_end(ctx);
 }
 
 static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
@@ -701,6 +833,8 @@ static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
             tab_resumen(ctx, m, ui);
         else
             tab_categoria(ctx, m, ui->tab, ui);
+        if (ui->ver_plan)
+            panel_plan(ctx, m, ui);
     }
     nk_end(ctx);
 }
@@ -741,12 +875,3 @@ void ui_draw(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     panel_main(ctx, m, ui);
     panel_estado(ctx, m, ui);
 }
-
-
-
-
-
-
-
-
-

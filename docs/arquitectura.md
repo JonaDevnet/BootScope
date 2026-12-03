@@ -34,6 +34,8 @@ src/
    (por ejemplo, firmware lento + BIOS viejo).
 4. `score_compute()` calcula el puntaje.
 5. La UI dibuja el modelo; el reporte lo serializa.
+6. Al pulsar *Aplicar*, la UI muestra un plan sin efectos secundarios. Solo al
+   confirmarlo se llama al motor de acciones.
 
 ## Decisiones
 

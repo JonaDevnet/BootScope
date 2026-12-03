@@ -4,6 +4,23 @@ Todos los cambios relevantes de BootScope. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-03
+
+### Añadido
+
+- **Plan de cambios previo**: al pulsar *Aplicar* se abre una lista con cada
+  cambio seleccionado, su acción, su riesgo y el antes/después. Se confirma o
+  se cancela (también con `Esc`) sin tocar el sistema.
+- El plan avisa cuántos cambios son de riesgo alto y cuántos son no reversibles.
+- `--dry-run` junto a `--apply-check <id>` imprime el plan por consola sin
+  aplicar ni crear respaldo.
+- El `--selftest` verifica que *Aplicar* abra el plan y que *Cancelar* lo cierre.
+
+### Cambiado
+
+- *Aplicar* ya no ejecuta directamente: primero muestra el plan y pide
+  confirmación. El botón de la tabla ahora dice *Ver plan: N cambios*.
+
 ## [1.0.0] - 2026-12-03
 
 Primera versión estable. El foco de esta entrega es la **publicación
@@ -141,6 +158,7 @@ release y checksums.
 
 - Esqueleto Win32 + Nuklear, build con MinGW/CMake y licencia MIT.
 
+[1.1.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.1.0
 [1.0.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.0.0
 [0.13.0]: https://github.com/JonaDevnet/BootScope/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/JonaDevnet/BootScope/compare/v0.11.0...v0.12.0

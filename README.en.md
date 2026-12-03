@@ -10,7 +10,7 @@ BootScope measures where boot time goes, inventories services, startup entries,
 remote access and hardware, and explains every finding with measured data.
 Native Win32 UI (Nuklear over GDI).
 
-> Status: **v1.0.0 — first stable release with verifiable builds.**
+> Status: **v1.1.0 — review the change plan before applying.**
 
 ## Download
 
@@ -20,7 +20,7 @@ show SmartScreen. Verify the hash before running, or build from source.
 
 ```powershell
 # Compare with SHA256SUMS.txt from the release
-Get-FileHash .\bootscope-v1.0.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.1.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 See [docs/release.md](docs/release.md) for the release process and signing
@@ -45,6 +45,7 @@ policy.
 | 0.12.0 | Table search, status bar and UI polish | ✅ |
 | 0.13.0 | Per-interface DNS and HOSTS editor with backup/restore | ✅ |
 | 1.0.0 | Stable release, CI with tests and SHA256 binaries | ✅ |
+| 1.1.0 | Change plan preview, `--dry-run` and more UI tests | ✅ |
 
 ---
 
@@ -85,6 +86,7 @@ bootscope.exe                      :: graphical UI
 bootscope.exe --scan               :: console summary
 bootscope.exe --report out.json    :: JSON report (redacted by default)
 bootscope.exe --report out.json --no-redact
+bootscope.exe --apply-check priv.widgets --dry-run :: print plan without applying
 bootscope.exe --version
 ```
 
@@ -100,8 +102,10 @@ The app follows **measure → select → apply**.
    changed (Windows-owned or informational), and the **"On apply"** column says
    exactly what will happen: *set to Manual*, *disable*, *remove from startup*,
    *block RDP* or *info only*.
-3. **Apply (N)**: runs **only what is selected**. It writes a backup first and
-   then verifies every change by re-reading the real state.
+3. **Apply (N)** opens the **change plan**: a list of selected items with the
+   action, risk and before/after. Only after you confirm does it run **only what
+   is selected**. It writes a backup first and then verifies every change by
+   re-reading the real state.
 4. **Undo** reverts the latest backup from the session.
 
 In **Network & remote**, each DNS option affects only the listed interface. The

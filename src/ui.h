@@ -20,6 +20,7 @@ typedef struct {
     int  pedir_exportar;
     int  pedir_recomendados;
     int  pedir_deshacer;
+    int  ver_plan;          /* muestra el plan antes de aplicar */
     int  perfil;            /* 0 conservador, 1 balanceado, 2 agresivo */
     int  filtro;            /* 0 todos, 1 privacidad, 2 sistema, 3 explorador, 4 gaming, 5 integraciones */
     char busqueda[64];      /* filtro de texto de la tabla */

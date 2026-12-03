@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "app.h"
+#include "sys/util.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -37,6 +38,28 @@ const char *bs_riesgo_nombre(bs_riesgo r)
     case BS_RIESGO_MODERADO: return "moderado";
     case BS_RIESGO_ALTO:     return "alto";
     default:                 return "?";
+    }
+}
+
+const char *bs_accion_texto(const bs_item *it)
+{
+    if (!it) return "?";
+    switch (it->accion) {
+    case BS_ACT_SERVICIO_MANUAL:        return "pasar a Manual";
+    case BS_ACT_SERVICIO_DESHABILITAR:  return "deshabilitar";
+    case BS_ACT_SERVICIO_DETENER:       return "detener";
+    case BS_ACT_AUTOINICIO_DESHABILITAR:return "quitar del inicio";
+    case BS_ACT_RDP_DESHABILITAR:       return "bloquear RDP";
+    case BS_ACT_PROCESO_TERMINAR:       return "terminar proceso";
+    case BS_ACT_REG_SET:                return "aplicar ajuste";
+    case BS_ACT_TAREA_DESHABILITAR:     return "deshabilitar tarea";
+    case BS_ACT_LIMPIAR:                return "limpiar (no reversible)";
+    case BS_ACT_VERBO_SHELL:            return "agregar al menu";
+    case BS_ACT_DNS_SET:                return "cambiar DNS (reversible)";
+    case BS_ACT_HOSTS_EDIT:             return "respaldar y editar HOSTS";
+    default:
+        if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
+        return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
     }
 }
 

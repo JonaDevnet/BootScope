@@ -10,7 +10,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v1.0.0 — primera versión estable con releases verificables.**
+> Estado: **v1.1.0 — plan de cambios previo antes de aplicar.**
 
 ## Descargar
 
@@ -21,7 +21,7 @@ querés, compilá desde el código fuente.
 
 ```powershell
 # Comparar con SHA256SUMS.txt de la release
-Get-FileHash .\bootscope-v1.0.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.1.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 El proceso de release y la política de firma están en
@@ -46,6 +46,7 @@ El proceso de release y la política de firma están en
 | 0.12.0 | Buscador en tablas, barra de estado y pulido de UI | ✅ |
 | 0.13.0 | DNS por interfaz y editor de HOSTS con respaldo/restauración | ✅ |
 | 1.0.0 | Release estable, CI con pruebas y binarios con SHA256 | ✅ |
+| 1.1.0 | Plan de cambios previo, `--dry-run` y más pruebas de interfaz | ✅ |
 
 ---
 
@@ -86,6 +87,7 @@ bootscope.exe                      :: interfaz grafica
 bootscope.exe --scan               :: resumen por consola
 bootscope.exe --report salida.json :: reporte JSON (redactado por defecto)
 bootscope.exe --report salida.json --no-redact
+bootscope.exe --apply-check priv.widgets --dry-run :: plan sin aplicar
 bootscope.exe --version
 ```
 
@@ -101,8 +103,10 @@ La app tiene tres momentos: **medir → marcar → aplicar**.
    filas con `-` no se pueden cambiar (son de Windows o solo informativas) y la
    columna **"Al aplicar"** dice exactamente qué va a pasar: *pasar a Manual*,
    *deshabilitar*, *quitar del inicio*, *bloquear RDP* o *solo aviso*.
-3. **Aplicar (N)**: ejecuta **únicamente lo marcado**. Antes escribe un respaldo
-   y después verifica cada cambio releyendo el estado real.
+3. **Aplicar (N)** abre el **plan de cambios**: una lista de lo marcado con la
+   acción, el riesgo y el antes/después. Recién al confirmar ejecuta
+   **únicamente lo marcado**. Antes escribe un respaldo y después verifica cada
+   cambio releyendo el estado real.
 4. **Deshacer** revierte el último respaldo de la sesión.
 
 En **Red y remoto**, cada opción DNS afecta solo a la interfaz indicada. El
