@@ -38,24 +38,27 @@ build\bootscope.exe --version
 ## Cómo se corta una release
 
 1. Actualizar `VERSION`, `CMakeLists.txt` y `CHANGELOG.md`.
-2. Compilar y ejecutar las pruebas:
+2. Escribir las notas en `docs/release-notes/vX.Y.Z.md`. El workflow las usa
+   como cuerpo de la release; si el archivo no existe, cae en las notas
+   automáticas de GitHub.
+3. Compilar y ejecutar las pruebas:
 
    ```bat
    build-mingw.bat
    build\bootscope.exe --selftest
    ```
 
-3. Commit y push a `main`, esperando que el CI quede verde.
-4. Crear y empujar el tag:
+4. Commit y push a `main`, esperando que el CI quede verde.
+5. Crear y empujar el tag:
 
    ```bat
    git tag -a v1.0.0 -m "BootScope 1.0.0"
    git push origin v1.0.0
    ```
 
-5. El workflow `build` detecta el tag, compila, corre `--selftest`, calcula el
-   SHA256 y crea la release con notas generadas.
-6. Revisar la release publicada y probar el `.exe` descargado en un equipo o
+6. El workflow `build` detecta el tag, compila, corre `--selftest`, calcula el
+   SHA256 y crea la release con las notas del paso 2.
+7. Revisar la release publicada y probar el `.exe` descargado en un equipo o
    Sandbox.
 
 Si el job de release falla después de crear el tag, se corrige el workflow y se
