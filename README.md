@@ -1,12 +1,31 @@
 # BootScope
 
+[![build](https://github.com/JonaDevnet/BootScope/actions/workflows/build.yml/badge.svg)](https://github.com/JonaDevnet/BootScope/actions/workflows/build.yml)
+
 **Analizador de arranque y estado para Windows 11/10, escrito en C.**
+
+**Español** | [English](README.en.md)
 
 BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servicios,
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.13.0 — DNS por interfaz y editor de HOSTS con respaldo.**
+> Estado: **v1.0.0 — primera versión estable con releases verificables.**
+
+## Descargar
+
+La release incluye `bootscope-vX.Y.Z-mingw-x64.exe`, `LICENSE.txt` y
+`SHA256SUMS.txt`. Los binarios todavía **no están firmados** con Authenticode:
+Windows puede mostrar SmartScreen. Verificá el hash antes de ejecutar y, si
+querés, compilá desde el código fuente.
+
+```powershell
+# Comparar con SHA256SUMS.txt de la release
+Get-FileHash .\bootscope-v1.0.0-mingw-x64.exe -Algorithm SHA256
+```
+
+El proceso de release y la política de firma están en
+[docs/release.md](docs/release.md).
 
 ## Fases
 
@@ -26,6 +45,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.11.0 | Integraciones del menú contextual (Tomar posesión, Abrir con CMD) | ✅ |
 | 0.12.0 | Buscador en tablas, barra de estado y pulido de UI | ✅ |
 | 0.13.0 | DNS por interfaz y editor de HOSTS con respaldo/restauración | ✅ |
+| 1.0.0 | Release estable, CI con pruebas y binarios con SHA256 | ✅ |
 
 ---
 
@@ -140,6 +160,9 @@ los tres perfiles, **Escanear**, **Exportar** y **Seleccionar todo**. Deja el
 resultado en `%TEMP%\bootscope-selftest.log` y devuelve como código de salida la
 cantidad de fallos (0 = todo bien).
 
+El CI compila con MSVC y MinGW en cada push, ejecuta `--selftest` y publica los
+binarios al crear un tag `v*`.
+
 Variables de diagnóstico:
 
 - `BS_DEBUG=1` registra los mensajes de entrada y el estado de cada frame en
@@ -159,6 +182,7 @@ Ver [docs/laboratorio.md](docs/laboratorio.md).
 
 - [Catálogo de chequeos](docs/checks.md): qué detecta cada `check_id`, su riesgo y si es reversible.
 - [Arquitectura](docs/arquitectura.md): módulos y decisiones de diseño.
+- [Release y firma](docs/release.md): cómo se publican y verifican los binarios.
 - [Cómo contribuir](CONTRIBUTING.md).
 - [Seguridad](SECURITY.md).
 

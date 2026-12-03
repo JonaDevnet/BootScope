@@ -3,8 +3,12 @@ name: build
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   windows-msvc:
@@ -13,21 +17,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Sin -G: CMake elige el Visual Studio instalado en el runner.
       - name: Configurar
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S . -B build
 
       - name: Compilar
         run: cmake --build build --config Release --parallel
 
       - name: Verificar binario
+        shell: pwsh
         run: |
-          if (!(Test-Path build/Release/bootscope.exe)) { throw "No se genero bootscope.exe" }
-          Get-Item build/Release/bootscope.exe | Select-Object Name,Length
+          $exe = Get-ChildItem build -Recurse -Filter bootscope.exe | Select-Object -First 1
+          if (-not $exe) { throw "No se genero bootscope.exe" }
+          Write-Host "Binario: $($exe.FullName) ($($exe.Length) bytes)"
+
+      - name: Preparar artefacto
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = Get-ChildItem build -Recurse -Filter bootscope.exe | Select-Object -First 1
+          Copy-Item $exe.FullName dist/bootscope-msvc-x64.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: bootscope-msvc-x64
-          path: build/Release/bootscope.exe
+          path: dist/bootscope-msvc-x64.exe
 
   windows-mingw:
     name: Windows / MinGW-w64
@@ -39,7 +53,61 @@ jobs:
         shell: cmd
         run: build-mingw.bat
 
+      - name: Probar interfaz
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\build\bootscope.exe -ArgumentList '--selftest' -Wait -PassThru
+          Get-Content "$env:TEMP\bootscope-selftest.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "selftest fallo con $($p.ExitCode) fallos" }
+
+      - name: Preparar artefacto
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build\bootscope.exe dist/bootscope-mingw-x64.exe
+
       - uses: actions/upload-artifact@v4
         with:
           name: bootscope-mingw-x64
-          path: build/bootscope.exe
+          path: dist/bootscope-mingw-x64.exe
+
+  release:
+    name: Publicar release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    needs: [ windows-msvc, windows-mingw ]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar con gcc
+        shell: cmd
+        run: build-mingw.bat
+
+      - name: Probar interfaz
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath .\build\bootscope.exe -ArgumentList '--selftest' -Wait -PassThru
+          Get-Content "$env:TEMP\bootscope-selftest.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode -ne 0) { throw "selftest fallo con $($p.ExitCode) fallos" }
+
+      - name: Preparar artefactos
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = "bootscope-${{ github.ref_name }}-mingw-x64.exe"
+          Copy-Item build\bootscope.exe "dist\$exe"
+          Copy-Item LICENSE dist\LICENSE.txt
+          $hash = (Get-FileHash "dist\$exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $exe" | Set-Content dist\SHA256SUMS.txt -Encoding ascii
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Crear release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* `
+            --title "BootScope ${{ github.ref_name }}" `
+            --generate-notes

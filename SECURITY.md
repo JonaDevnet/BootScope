@@ -15,6 +15,12 @@ de arranque y para aplicar cambios en servicios y autoinicios.
   de servicios y rutas de programas instalados.
 - Los respaldos (`bootscope-backup-*.txt`) quedan junto al ejecutable y
   contienen solo nombres de servicios/autoinicios y su estado previo.
+- El editor de HOSTS crea una copia `bootscope-hosts-*.bak` junto al ejecutable.
+  Esa copia contiene el archivo HOSTS completo y se elimina al completar
+  *Deshacer*.
+- Elegir Cloudflare, Google o Quad9 como DNS hace que las consultas de esa
+  interfaz vayan a ese proveedor. BootScope no envía telemetría; el cambio lo
+  aplica Windows y se puede revertir.
 
 ## Modelo de confianza
 
@@ -41,6 +47,8 @@ Un ejecutable que deshabilita servicios suele disparar heurísticas de PUA. Si t
 pasa:
 
 - verificá el SHA256 publicado en cada release,
+- tené en cuenta que **los binarios de v1.0.0 no están firmados** con
+  Authenticode; ver [docs/release.md](docs/release.md),
 - compilá desde el código fuente,
 - reportá el falso positivo al fabricante del antivirus mencionando el repositorio.
 
