@@ -92,6 +92,8 @@ static const char *accion_texto(const bs_item *it)
     case BS_ACT_TAREA_DESHABILITAR:     return "deshabilitar tarea";
     case BS_ACT_LIMPIAR:                return "limpiar (no reversible)";
     case BS_ACT_VERBO_SHELL:            return "agregar al menu";
+    case BS_ACT_DNS_SET:                return "cambiar DNS (reversible)";
+    case BS_ACT_HOSTS_EDIT:             return "respaldar y editar HOSTS";
     default:
         if (bs_ci_contains(it->resultado, "ya aplicado")) return "ya aplicado";
         return bs_ci_contains(it->resultado, "protegido") ? "protegido" : "solo aviso";
@@ -471,7 +473,7 @@ static void panel_sidebar(struct nk_context *ctx, bs_model *m, bs_ui *ui)
             for (int i = 0; i < m->n_items; i++) {
                 if (m->items[i].cat != (bs_cat)c) continue;
                 n++;
-                if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
+                if (bs_item_es_revision(&m->items[i])) malos++;
             }
             if (!n) continue;
             if (malos)
@@ -571,7 +573,7 @@ static void tab_resumen(struct nk_context *ctx, bs_model *m, bs_ui *ui)
         bs_item *lista[BS_MAX_ITEMS];
         int nl = 0;
         for (int i = 0; i < m->n_items && nl < BS_MAX_ITEMS; i++)
-            if (m->items[i].riesgo >= BS_RIESGO_MODERADO) lista[nl++] = &m->items[i];
+            if (bs_item_es_revision(&m->items[i])) lista[nl++] = &m->items[i];
         qsort(lista, (size_t)nl, sizeof(bs_item *), cmp_items);
         for (int i = 0; i < nl && i < 12; i++)
             fila_item(ctx, m, ui, lista[i]);
@@ -597,7 +599,7 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
             m->items[i].grupo != ui->filtro - 1) continue;
         if (!coincide(&m->items[i], ui->busqueda)) continue;
         n++;
-        if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
+        if (bs_item_es_revision(&m->items[i])) malos++;
     }
 
     nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 4);
@@ -711,7 +713,7 @@ static void panel_estado(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     for (int i = 0; i < m->n_items; i++) {
         if (m->items[i].accion != BS_ACT_NINGUNA) aplic++;
         if (m->items[i].seleccionado) sel++;
-        if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
+        if (bs_item_es_revision(&m->items[i])) malos++;
     }
     snprintf(izq, sizeof(izq),
              "%d componentes · %d a revisar · %d aplicables · %d marcados",

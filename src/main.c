@@ -169,7 +169,7 @@ static void imprimir_resumen(FILE *out, const bs_model *m)
     fprintf(out, "Hallazgos:\n");
     for (int i = 0; i < m->n_items; i++) {
         const bs_item *it = &m->items[i];
-        if (it->riesgo < BS_RIESGO_MODERADO) continue;
+        if (!bs_item_es_revision(it)) continue;
         fprintf(out, "  [%-9s] %-42s %s\n", bs_riesgo_nombre(it->riesgo),
                 it->titulo, it->metrica);
         if (it->detalle[0]) fprintf(out, "              %s\n", it->detalle);

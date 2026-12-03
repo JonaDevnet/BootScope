@@ -56,6 +56,8 @@ typedef enum {
     BS_ACT_TAREA_DESHABILITAR,     /* target = ruta de la tarea, prev = enabled/disabled */
     BS_ACT_LIMPIAR,                /* target = "clean.temp" etc. NO reversible */
     BS_ACT_VERBO_SHELL,            /* target = id de integracion (menu contextual) */
+    BS_ACT_DNS_SET,                /* target = "DNS|{GUID}|proveedor", prev = DNS guardado */
+    BS_ACT_HOSTS_EDIT,             /* respalda HOSTS y abre el editor */
     BS_ACT_REG_SET,                /* target = "ROOT|clave|nombre", nuevo/prev codificados */
     BS_ACT_INFO                    /* no aplicable */
 } bs_accion;
@@ -72,7 +74,7 @@ typedef struct {
     char        metrica[48];    /* impacto medido o dato destacado */
     char        edad[32];       /* antiguedad / vida estimada */
     char        target[300];    /* objeto real sobre el que actua */
-    char        prev[300];      /* estado previo para poder deshacer */
+    char        prev[1400];     /* estado previo para poder deshacer */
     char        nuevo[300];     /* valor a aplicar (tweaks de registro) */
     double      impacto_s;      /* tiempo medido en el arranque, si se conoce */
     int         grupo;          /* 0 privacidad, 1 sistema, 2 explorador, 3 gaming */
@@ -213,6 +215,7 @@ typedef struct {
 const char *bs_version(void);
 const char *bs_cat_nombre(bs_cat c);
 const char *bs_riesgo_nombre(bs_riesgo r);
+int         bs_item_es_revision(const bs_item *it);
 void        bs_model_init(bs_model *m);
 bs_item    *bs_add_item(bs_model *m);
 

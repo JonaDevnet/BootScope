@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.16)
-project(BootScope VERSION 0.1.0 LANGUAGES C)
+project(BootScope VERSION 0.13.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -27,6 +27,7 @@ set(BS_SOURCES
     src/core/tweaks.c
     src/core/clean.c
     src/core/integrations.c
+    src/core/dns_hosts.c
 )
 
 add_executable(bootscope WIN32 ${BS_SOURCES})
@@ -66,24 +67,32 @@ if(BS_BUILD_TESTS)
     add_executable(test_actions
         tests/test_actions.c
         src/core/actions.c
+        src/core/clean.c
+        src/core/integrations.c
+        src/core/dns_hosts.c
         src/sys/util.c
+        src/sys/tasks.c
         src/app.c
     )
     target_include_directories(test_actions PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
     )
-    target_link_libraries(test_actions PRIVATE user32 advapi32)
+    target_link_libraries(test_actions PRIVATE user32 advapi32 iphlpapi shell32 ole32)
 
     add_executable(test_lab
         tests/test_lab.c
         src/core/actions.c
+        src/core/clean.c
+        src/core/integrations.c
+        src/core/dns_hosts.c
         src/sys/util.c
+        src/sys/tasks.c
         src/app.c
     )
     target_include_directories(test_lab PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
     )
-    target_link_libraries(test_lab PRIVATE user32 advapi32)
+    target_link_libraries(test_lab PRIVATE user32 advapi32 iphlpapi shell32 ole32)
 endif()
 
 

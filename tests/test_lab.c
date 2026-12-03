@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "../src/core/actions.h"
+#include "../src/core/dns_hosts.h"
 #include "../src/sys/util.h"
 #include "../src/sys/sys.h"
 #include <windows.h>
@@ -22,6 +23,9 @@
 #define APROB_CLAVE L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run"
 
 static int pruebas, fallos;
+/* bs_model es grande; las pruebas DNS necesitan dos inventarios a la vez. */
+static bs_model g_dns_inventario;
+static bs_model g_dns_cambio;
 
 static void ok(const char *nombre)
 {
@@ -175,7 +179,7 @@ static void probar_servicio(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[1/6] Servicio: Auto -> Manual -> Auto\n");
+    printf("\n[1/8] Servicio: Auto -> Manual -> Auto\n");
     if (!servicio_crear()) {
         fallo("crear servicio de prueba", "CreateService fallo (hace falta administrador)");
         return;
@@ -209,7 +213,7 @@ static void probar_autoinicio(void)
     char msg[256];
     int byte;
 
-    printf("\n[2/6] Autoinicio: deshabilitar -> habilitar\n");
+    printf("\n[2/8] Autoinicio: deshabilitar -> habilitar\n");
     if (!run_crear()) {
         fallo("crear valor Run de prueba", "no se pudo escribir HKCU");
         return;
@@ -248,7 +252,7 @@ static void probar_rdp(void)
     DWORD original = rdp_leer();
     char prev[8], msg[256];
 
-    printf("\n[3/6] RDP: habilitado -> bloqueado -> restaurado\n");
+    printf("\n[3/8] RDP: habilitado -> bloqueado -> restaurado\n");
     rdp_escribir(0);
     if (rdp_leer() == 0) ok("RDP habilitado como base");
     else fallo("RDP habilitado como base", "no se pudo poner en 0");
@@ -281,7 +285,7 @@ static void probar_respaldo(void)
 {
     const char *ruta = actions_last_backup();
 
-    printf("\n[6/6] Respaldo consumido tras deshacer\n");
+    printf("\n[8/8] Respaldo consumido tras deshacer\n");
     if (ruta && ruta[0]) {
         fallo("respaldo consumido al deshacer", "todavia queda una ruta activa");
     } else {
@@ -299,7 +303,7 @@ static void probar_registro(void)
     char msg[256];
     int okk = 0;
 
-    printf("\n[4/6] Tweak de registro: DWORD 0 -> 1 -> 0\n");
+    printf("\n[4/8] Tweak de registro: DWORD 0 -> 1 -> 0\n");
 
     if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, NULL, 0,
                         KEY_SET_VALUE, NULL, &k, NULL) != ERROR_SUCCESS) {
@@ -400,7 +404,7 @@ static void probar_tarea(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[5/6] Tarea programada: deshabilitar -> habilitar\n");
+    printf("\n[5/8] Tarea programada: deshabilitar -> habilitar\n");
     if (!tarea_crear()) {
         fallo("crear tarea de prueba", "schtasks /Create fallo");
         return;
@@ -430,6 +434,148 @@ static void probar_tarea(void)
     tarea_borrar();
 }
 
+static unsigned long long hosts_hash(const wchar_t *path)
+{
+    FILE *f = _wfopen(path, L"rb");
+    unsigned long long h = 1469598103934665603ULL;
+    int c;
+    if (!f) return 0;
+    while ((c = fgetc(f)) != EOF) {
+        h ^= (unsigned char)c;
+        h *= 1099511628211ULL;
+    }
+    fclose(f);
+    return h;
+}
+
+static void probar_dns(void)
+{
+    bs_item *src = NULL, *alternativa = NULL, *it;
+    char guid[96], provider[32], antes[1200], despues[1200], msg[256];
+
+    printf("\n[6/8] DNS: cambiar proveedor y restaurar por interfaz\n");
+    bs_model_init(&g_dns_inventario);
+    dns_collect(&g_dns_inventario);
+    for (int i = 0; i < g_dns_inventario.n_items; i++) {
+        if (g_dns_inventario.items[i].accion == BS_ACT_DNS_SET) {
+            src = &g_dns_inventario.items[i];
+            break;
+        }
+    }
+    if (!src) {
+        printf("SKIP  no hay adaptador DNS activo o la API no está disponible\n");
+        return;
+    }
+    if (!dns_target_guid(src->target, guid, sizeof(guid), provider, sizeof(provider)) ||
+        !dns_read_state(guid, antes, sizeof(antes))) {
+        fallo("leer estado DNS de prueba", "no se pudo leer la configuración original");
+        return;
+    }
+    for (int i = 0; i < g_dns_inventario.n_items; i++) {
+        char otro_guid[96], otro_provider[32];
+        if (&g_dns_inventario.items[i] != src &&
+            g_dns_inventario.items[i].accion == BS_ACT_DNS_SET &&
+            dns_target_guid(g_dns_inventario.items[i].target, otro_guid, sizeof(otro_guid),
+                            otro_provider, sizeof(otro_provider)) &&
+            _stricmp(guid, otro_guid) == 0) {
+            alternativa = &g_dns_inventario.items[i];
+            break;
+        }
+    }
+    if (alternativa) {
+        bs_model conflicto;
+        int r;
+        bs_model_init(&conflicto);
+        item_nuevo(&conflicto, BS_ACT_DNS_SET, BS_RIESGO_MODERADO, src->target, antes);
+        item_nuevo(&conflicto, BS_ACT_DNS_SET, BS_RIESGO_MODERADO,
+                   alternativa->target, antes);
+        r = actions_apply(&conflicto, msg, sizeof(msg));
+        if (r == 0 && strstr(msg, "un solo proveedor")) {
+            ok("rechaza seleccionar dos proveedores para la misma interfaz");
+        } else {
+            fallo("rechaza seleccionar dos proveedores para la misma interfaz", msg);
+        }
+    }
+
+    bs_model_init(&g_dns_cambio);
+    it = item_nuevo(&g_dns_cambio, BS_ACT_DNS_SET, BS_RIESGO_MODERADO, src->target, antes);
+    if (!it) {
+        fallo("crear item DNS", "sin memoria");
+        return;
+    }
+    if (actions_apply(&g_dns_cambio, msg, sizeof(msg)) != 1) {
+        fallo("aplicar DNS de prueba", msg);
+        if (actions_last_backup()[0]) actions_undo(msg, sizeof(msg));
+        return;
+    }
+    if (dns_read_state(guid, despues, sizeof(despues)) && strcmp(antes, despues) != 0)
+        ok("configuración DNS cambió y fue verificada");
+    else
+        fallo("configuración DNS cambió y fue verificada", "no se observó el cambio");
+
+    if (actions_undo(msg, sizeof(msg)) != 1)
+        fallo("restaurar DNS original", msg);
+    else if (dns_read_state(guid, despues, sizeof(despues)) && strcmp(antes, despues) == 0)
+        ok("restauración DNS coincide con el estado previo");
+    else
+        fallo("restauración DNS coincide con el estado previo", "el respaldo no coincide");
+}
+
+static void probar_hosts(void)
+{
+    wchar_t path[MAX_PATH];
+    UINT n;
+    char name[96], msg[256];
+    HANDLE h;
+    const char marker[] = "\r\n# BootScope sandbox restore test\r\n";
+    DWORD written = 0;
+    unsigned long long antes, despues;
+
+    printf("\n[7/8] HOSTS: copia byte a byte y restauración\n");
+    n = GetSystemDirectoryW(path, MAX_PATH);
+    if (!n || n + 25 >= MAX_PATH) {
+        fallo("resolver archivo HOSTS", "ruta no disponible");
+        return;
+    }
+    swprintf(path + n, MAX_PATH - n, L"\\drivers\\etc\\hosts");
+    antes = hosts_hash(path);
+    if (!antes) {
+        fallo("leer HOSTS original", "el archivo no existe o no se pudo leer");
+        return;
+    }
+    if (!hosts_snapshot("test-lab", name, sizeof(name), msg, sizeof(msg))) {
+        fallo("crear copia HOSTS", msg);
+        return;
+    }
+    h = CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                    NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE ||
+        !WriteFile(h, marker, (DWORD)(sizeof(marker) - 1), &written, NULL) ||
+        written != sizeof(marker) - 1) {
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+        hosts_delete_snapshot(name);
+        fallo("escribir marcador de prueba", "no se pudo modificar HOSTS en Sandbox");
+        return;
+    }
+    CloseHandle(h);
+    if (hosts_hash(path) == antes) {
+        hosts_delete_snapshot(name);
+        fallo("marcador de prueba", "el archivo no cambió");
+        return;
+    }
+    if (!hosts_restore(name, msg, sizeof(msg))) {
+        fallo("restaurar HOSTS", msg);
+        return;
+    }
+    despues = hosts_hash(path);
+    if (despues == antes) {
+        ok("HOSTS volvió byte a byte al contenido original");
+        hosts_delete_snapshot(name);
+    } else {
+        fallo("HOSTS volvió byte a byte al contenido original", "hash diferente; se conserva el respaldo");
+    }
+}
+
 int main(void)
 {
     const char *lab = getenv("BS_LAB");
@@ -457,6 +603,8 @@ int main(void)
     probar_rdp();
     probar_registro();
     probar_tarea();
+    probar_dns();
+    probar_hosts();
     probar_respaldo();
 
     printf("\nRESULTADO: %s (%d pruebas, %d fallos)\n",

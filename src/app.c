@@ -40,6 +40,13 @@ const char *bs_riesgo_nombre(bs_riesgo r)
     }
 }
 
+int bs_item_es_revision(const bs_item *it)
+{
+    if (!it || it->accion == BS_ACT_DNS_SET || it->accion == BS_ACT_HOSTS_EDIT)
+        return 0;
+    return it->riesgo >= BS_RIESGO_MODERADO;
+}
+
 void bs_model_init(bs_model *m)
 {
     memset(m, 0, sizeof(*m));

@@ -17,6 +17,7 @@ src/
 │   └─ hw.c      SMBIOS (BIOS, RAM) y discos con SMART NVMe
 ├─ core/
 │   ├─ scan.c    orquesta el escaneo completo
+│   ├─ dns_hosts.c DNS por interfaz y edición de HOSTS con respaldo
 │   ├─ checks.c  convierte mediciones en hallazgos
 │   ├─ score.c   puntaje por categoría
 │   ├─ report.c  export JSON con redacción
@@ -40,8 +41,9 @@ src/
   hace falta Direct3D ni runtime extra.
 - **Datos honestos**: si una medición no está disponible (sin admin, driver sin
   soporte), se muestra *sin datos*; nunca un cero.
-- **Todo reversible**: las acciones se registran en un respaldo de texto antes
-  de ejecutarse y se verifican releyendo el estado.
+- **Reversión verificable**: las acciones reversibles se registran antes de
+  ejecutarse; DNS se confirma releyendo el registro y HOSTS se copia byte a byte.
+  La limpieza de archivos sigue siendo la excepción no reversible.
 - **Un hilo**: el escaneo tarda menos de un segundo en un equipo moderno. Si en
   el futuro algún colector se vuelve lento, se moverá a un hilo con cola de
   eventos sin cambiar el modelo.

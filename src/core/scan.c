@@ -9,6 +9,7 @@
 #include "tweaks.h"
 #include "clean.h"
 #include "integrations.h"
+#include "dns_hosts.h"
 #include "../sys/sys.h"
 #include "../sys/util.h"
 #include <string.h>
@@ -55,6 +56,8 @@ void bs_scan(bs_model *m)
     startup_collect(m);
     tasks_collect(m);
     net_collect(m);
+    dns_collect(m);
+    hosts_collect(m);
     remote_collect(m);
     tweaks_collect(m);
     clean_collect(m);

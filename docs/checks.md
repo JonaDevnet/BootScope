@@ -47,6 +47,14 @@ tienen acción.
 | `remoto.asistencia` | Asistencia remota de Windows habilitada | moderado | aviso | — |
 | `red.puerto` | Puerto escuchando fuera de loopback por un proceso no-sistema | seguro/moderado | aviso | — |
 | `red.conexion` | Conexión TCP establecida (agrupada por proceso y destino) | informativo | — | — |
+| `dns.<proveedor>.<ifIndex>` | Interfaz de red activa | moderado | elegir DNS automático, Cloudflare, Google o Quad9 (IPv4/IPv6) | sí (respaldo de valores previos) |
+| `hosts.edit` | Archivo `drivers\etc\hosts` | moderado | crear copia byte a byte y abrir Notepad | sí (restaurar copia) |
+
+El cambio DNS usa `SetInterfaceDnsSettings` y requiere Windows 10 build 19041
+(2004) o posterior. Afecta solo a la interfaz seleccionada; VPN, DoH o políticas
+pueden prevalecer. “Automático” elimina servidores estáticos y usa DHCP si está
+disponible. El editor HOSTS guarda su archivo de copia junto al ejecutable y
+`Deshacer` lo restaura.
 
 ## Hardware
 
@@ -62,19 +70,21 @@ tienen acción.
 Cada ítem descuenta puntos de su categoría: alto 15, moderado 7, seguro 2.
 El total es el promedio ponderado: arranque 40 %, servicios 25 %, inicio 10 %,
 red 15 %, hardware 10 %. Un ítem *protegido* o informativo no descuenta.
+Las opciones DNS y el acceso al editor HOSTS son herramientas opcionales, no
+hallazgos de salud; no alteran el puntaje ni la lista de problemas principales.
 
 ## Tareas programadas
 
-| check_id | Qu� detecta | Acci�n | Reversible |
+| check_id | Qu� detecta | Acci�n | Reversible |
 |---|---|---|---|
-| inicio.tarea | Tarea con trigger de boot/logon/registro | deshabilitar con schtasks | s� |
+| inicio.tarea | Tarea con trigger de boot/logon/registro | deshabilitar con schtasks | s� |
 
 ## Limpieza
 
-| check_id | Qu� mide | Acci�n | Reversible |
+| check_id | Qu� mide | Acci�n | Reversible |
 |---|---|---|---|
-| clean.temp | %TEMP% del usuario | borrar con confirmaci�n | no |
-| clean.wintemp | C:\\Windows\\Temp | �dem | no |
-| clean.update | SoftwareDistribution\\Download | �dem (detiene wuauserv) | no |
-| clean.dumps | C:\\Windows\\Minidump | �dem | no |
+| clean.temp | %TEMP% del usuario | borrar con confirmaci�n | no |
+| clean.wintemp | C:\\Windows\\Temp | �dem | no |
+| clean.update | SoftwareDistribution\\Download | �dem (detiene wuauserv) | no |
+| clean.dumps | C:\\Windows\\Minidump | �dem | no |
 | clean.reciclador | Papelera de reciclaje | vaciar | no |

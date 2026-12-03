@@ -6,6 +6,7 @@
 #include "actions.h"
 #include "clean.h"
 #include "integrations.h"
+#include "dns_hosts.h"
 #include "../sys/util.h"
 #include "../sys/sys.h"
 #include <windows.h>
@@ -277,6 +278,28 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
         snprintf(msg, msgsz, "No hay nada seleccionado");
         return 0;
     }
+    /* No aplicar dos proveedores DNS sobre la misma interfaz en una transaccion:
+       el usuario debe elegir uno para que el respaldo tenga un unico estado previo. */
+    for (int i = 0; i < m->n_items; i++) {
+        bs_item *a = &m->items[i];
+        char guid_a[96], provider_a[32];
+        if (!a->seleccionado || a->accion != BS_ACT_DNS_SET ||
+            !dns_target_guid(a->target, guid_a, sizeof(guid_a),
+                             provider_a, sizeof(provider_a)))
+            continue;
+        for (int j = 0; j < i; j++) {
+            bs_item *b = &m->items[j];
+            char guid_b[96], provider_b[32];
+            if (b->seleccionado && b->accion == BS_ACT_DNS_SET &&
+                dns_target_guid(b->target, guid_b, sizeof(guid_b),
+                                provider_b, sizeof(provider_b)) &&
+                eq_ci(guid_a, guid_b)) {
+                snprintf(msg, msgsz,
+                         "Selecciona un solo proveedor DNS por interfaz");
+                return 0;
+            }
+        }
+    }
 
     if (altos > 0 && g_confirmar) {
         char texto[512];
@@ -355,6 +378,28 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
             fflush(f);
             r = integracion_aplicar(it->target, res, sizeof(res));
             break;
+        case BS_ACT_DNS_SET: {
+            char guid[96], provider[32], state[1200];
+            if (!dns_target_guid(it->target, guid, sizeof(guid),
+                                 provider, sizeof(provider)) ||
+                !dns_read_state(guid, state, sizeof(state))) {
+                snprintf(res, sizeof(res), "no se pudo leer el estado DNS anterior");
+                break;
+            }
+            fprintf(f, "dns\t%s\t%s\n", guid, state);
+            fflush(f);
+            r = dns_apply_target(it->target, res, sizeof(res));
+            break;
+        }
+        case BS_ACT_HOSTS_EDIT: {
+            char name[96];
+            if (!hosts_snapshot(ruta, name, sizeof(name), res, sizeof(res)))
+                break;
+            fprintf(f, "hosts\t%s\tnone\n", name);
+            fflush(f);
+            r = hosts_open_editor(res, sizeof(res));
+            break;
+        }
         default:
             continue;
         }
@@ -374,7 +419,7 @@ int actions_apply(bs_model *m, char *msg, size_t msgsz)
             tam = ftell(chk);
             fclose(chk);
         }
-        if (ok == 0 || tam <= 21) {
+        if (tam <= 21) {
             DeleteFileA(ruta);
             g_ultimo_respaldo[0] = 0;
         } else {
@@ -421,6 +466,10 @@ static int revertir_linea(char *linea)
         return bs_tarea_cambiar(t1, strcmp(t2, "enabled") == 0, res, sizeof(res));
     if (!strcmp(linea, "verb"))
         return integracion_quitar(t1, res, sizeof(res));
+    if (!strcmp(linea, "dns"))
+        return dns_restore(t1, t2, res, sizeof(res));
+    if (!strcmp(linea, "hosts"))
+        return hosts_restore(t1, res, sizeof(res));
     return 0;
 }
 
@@ -464,7 +513,9 @@ static int ultimo_respaldo(char *dst, size_t dstsz)
 int actions_undo(char *msg, size_t msgsz)
 {
     FILE *f;
-    char linea[600];
+    char linea[2048];
+    char hosts_backups[64][96];
+    int n_hosts_backups = 0;
     int ok = 0, total = 0;
 
     if (!bs_is_admin()) {
@@ -488,6 +539,16 @@ int actions_undo(char *msg, size_t msgsz)
         size_t n = strlen(linea);
         while (n && (linea[n-1] == '\n' || linea[n-1] == '\r')) linea[--n] = 0;
         if (!linea[0] || linea[0] == '#') continue;
+        if (!strncmp(linea, "hosts\t", 6) && n_hosts_backups < 64) {
+            char *name = linea + 6;
+            char *tab = strchr(name, '\t');
+            size_t len = tab ? (size_t)(tab - name) : 0;
+            if (len > 0 && len < sizeof(hosts_backups[0])) {
+                memcpy(hosts_backups[n_hosts_backups], name, len);
+                hosts_backups[n_hosts_backups][len] = 0;
+                n_hosts_backups++;
+            }
+        }
         total++;
         if (revertir_linea(linea)) ok++;
     }
@@ -495,6 +556,8 @@ int actions_undo(char *msg, size_t msgsz)
     if (ok > 0 && ok == total) {
         /* respaldo consumido: evita revertir dos veces lo mismo */
         DeleteFileA(g_ultimo_respaldo);
+        for (int i = 0; i < n_hosts_backups; i++)
+            hosts_delete_snapshot(hosts_backups[i]);
         g_ultimo_respaldo[0] = 0;
     }
     snprintf(msg, msgsz, "Revertidos %d de %d cambios", ok, total);

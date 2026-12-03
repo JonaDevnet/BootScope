@@ -6,7 +6,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.12.0 — buscador, barra de estado e integraciones.**
+> Estado: **v0.13.0 — DNS por interfaz y editor de HOSTS con respaldo.**
 
 ## Fases
 
@@ -25,6 +25,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.10.0 | Limpieza medida (tamaño por objetivo, confirmación y MB liberados) | ✅ |
 | 0.11.0 | Integraciones del menú contextual (Tomar posesión, Abrir con CMD) | ✅ |
 | 0.12.0 | Buscador en tablas, barra de estado y pulido de UI | ✅ |
+| 0.13.0 | DNS por interfaz y editor de HOSTS con respaldo/restauración | ✅ |
 
 ---
 
@@ -35,7 +36,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | **Arranque** | Tiempo de firmware/UEFI (`Kernel-Boot` 30), **desglose de 9 fases** del evento 100 (carga, PnP, drivers, dispositivos, smss, servicios, perfil, Explorer, post-arranque), **historial de arranques** con mediana/mejor/delta, **impacto medido** por app/servicio/driver (101/102/103), inicio rápido (29), apagados sucios (41/6008) y drivers que no cargaron (7026). |
 | **Servicios** | Todos los servicios en inicio Automático con estado, tipo, retraso y ruta. Los de terceros se pueden pasar a Manual; los de Windows y los de seguridad quedan bloqueados. |
 | **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio, estado real según `StartupApproved` y **tareas programadas** con disparador de boot/logon (se pueden deshabilitar y revertir). |
-| **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. |
+| **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. En interfaces activas permite elegir DNS automático, Cloudflare, Google o Quad9 para IPv4/IPv6 (Windows 10 2004+); crea una copia de HOSTS antes de abrir el editor. Ambos cambios se pueden deshacer. |
 | **Ajustes** | 34 entradas en 5 grupos filtrables: **Privacidad** (Cortana, Copilot, historial, telemetría), **Sistema** (backup del registro, SysMain, impresión), **Explorador** (extensiones, menús, Acceso rápido), **Gaming** (DVR, captura, servicios Xbox) e **Integraciones** (Tomar posesión, Abrir con CMD). Ver [docs/tweaks.md](docs/tweaks.md). |
 | **Limpieza** | Tamaño de temporales de usuario y Windows, caché de Update, volcados y papelera. Se aplica con confirmación (es la única parte **no reversible**) y reporta los MB liberados. |
 | **Hardware** | BIOS y placa por SMBIOS, módulos de RAM (tamaño, velocidad, disparidad) y discos con tamaño, bus, medio y salud SMART NVMe. |
@@ -83,6 +84,14 @@ La app tiene tres momentos: **medir → marcar → aplicar**.
 3. **Aplicar (N)**: ejecuta **únicamente lo marcado**. Antes escribe un respaldo
    y después verifica cada cambio releyendo el estado real.
 4. **Deshacer** revierte el último respaldo de la sesión.
+
+En **Red y remoto**, cada opción DNS afecta solo a la interfaz indicada. El
+respaldo conserva la configuración previa de IPv4/IPv6 (incluidos servidores de
+perfil cuando existen). **Automático** quita los servidores estáticos para que
+Windows use DHCP cuando esté disponible. La opción **Editar archivo HOSTS**
+crea una copia byte a byte junto al ejecutable y luego abre Notepad; *Deshacer*
+restaura esa copia. Una VPN, DNS-over-HTTPS o una directiva de Windows puede
+prevalecer sobre el DNS de una interfaz.
 
 **Recomendados (N)** no aplica nada: solo **marca** los ítems que la app
 considera seguros de cambiar, según el perfil de la barra lateral.
@@ -140,7 +149,7 @@ Variables de diagnóstico:
 
 ### Laboratorio descartable
 
-Para probar cambios destructivos (borrar servicios, matar procesos, tocar RDP)
+Para probar cambios del sistema (servicios, RDP, DNS y HOSTS)
 sin riesgo está `lab\sandbox.wsb`: un entorno de **Windows Sandbox** sin red que
 corre la batería de pruebas y deja los resultados en `lab\resultados\`.
 

@@ -24,6 +24,7 @@ void score_compute(bs_model *m)
         bs_item *it = &m->items[i];
         int c = (int)it->cat;
         if (it->cat == BS_CAT_PRIVACIDAD || it->cat == BS_CAT_LIMPIEZA) continue;
+        if (it->accion == BS_ACT_DNS_SET || it->accion == BS_ACT_HOSTS_EDIT) continue;
         if (c < 0 || c >= BS_CAT_COUNT) continue;
         switch (it->riesgo) {
         case BS_RIESGO_ALTO:     ded[c] += 15; criticos++;  break;
