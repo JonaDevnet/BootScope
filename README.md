@@ -6,7 +6,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v0.11.0 — integraciones del menú contextual + limpieza + 32 ajustes.**
+> Estado: **v0.12.0 — buscador, barra de estado e integraciones.**
 
 ## Fases
 
@@ -24,6 +24,7 @@ medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 | 0.9.0 | Tareas programadas, ajustes de sistema/explorador/gaming y filtros | ✅ |
 | 0.10.0 | Limpieza medida (tamaño por objetivo, confirmación y MB liberados) | ✅ |
 | 0.11.0 | Integraciones del menú contextual (Tomar posesión, Abrir con CMD) | ✅ |
+| 0.12.0 | Buscador en tablas, barra de estado y pulido de UI | ✅ |
 
 ---
 
@@ -134,7 +135,8 @@ Variables de diagnóstico:
 
 - `BS_DEBUG=1` registra los mensajes de entrada y el estado de cada frame en
   `%TEMP%\bootscope-input.log`.
-- `BS_TAB=0..5` abre directamente una pestaña.
+- `BS_TAB=0..7` abre directamente una pestaña.
+- `BS_BUSCAR=texto` precarga el buscador de la tabla.
 
 ### Laboratorio descartable
 

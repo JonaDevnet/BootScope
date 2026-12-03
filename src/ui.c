@@ -209,6 +209,16 @@ static struct nk_color impacto_color(double s)
     return C_TEXT_DIM;
 }
 
+/* coincide con el texto de busqueda (titulo, detalle u objeto) */
+static int coincide(const bs_item *it, const char *q)
+{
+    if (!q || !q[0]) return 1;
+    return bs_ci_contains(it->titulo, q) ||
+           bs_ci_contains(it->detalle, q) ||
+           bs_ci_contains(it->target, q) ||
+           bs_ci_contains(it->check_id, q);
+}
+
 static void fila_item(struct nk_context *ctx, bs_model *m, bs_ui *ui, bs_item *it)
 {
     char b1[240], b2[96], b3[32];
@@ -585,13 +595,24 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
         if (m->items[i].cat != cat) continue;
         if (cat == BS_CAT_PRIVACIDAD && ui->filtro > 0 &&
             m->items[i].grupo != ui->filtro - 1) continue;
+        if (!coincide(&m->items[i], ui->busqueda)) continue;
         n++;
         if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
     }
 
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 4);
+    nk_layout_row_push(ctx, 0.50f);
     snprintf(buf, sizeof(buf), "%s   %d componentes, %d a revisar", TABS[tab], n, malos);
-    nk_layout_row_dynamic(ctx, 24, 1);
     nk_label_colored(ctx, buf, NK_TEXT_LEFT, C_TEXT);
+    nk_layout_row_push(ctx, 0.08f);
+    nk_label_colored(ctx, "Buscar:", NK_TEXT_RIGHT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.32f);
+    nk_edit_string_zero_terminated(ctx, NK_EDIT_FIELD | NK_EDIT_SIG_ENTER,
+                                   ui->busqueda, (int)sizeof(ui->busqueda),
+                                   nk_filter_default);
+    nk_layout_row_push(ctx, 0.10f);
+    if (nk_button_label(ctx, "Limpiar")) ui->busqueda[0] = 0;
+    nk_layout_row_end(ctx);
 
     if (cat == BS_CAT_PRIVACIDAD) {
         static const char *grupos[6] = { "Todos", "Privacidad", "Sistema",
@@ -615,6 +636,7 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
             if (m->items[i].cat != cat) continue;
             if (cat == BS_CAT_PRIVACIDAD && ui->filtro > 0 &&
                 m->items[i].grupo != ui->filtro - 1) continue;
+            if (!coincide(&m->items[i], ui->busqueda)) continue;
             lista[nl++] = &m->items[i];
         }
         qsort(lista, (size_t)nl, sizeof(bs_item *), cmp_items);
@@ -631,9 +653,13 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
     nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 4);
     nk_layout_row_push(ctx, 0.20f);
     if (nk_button_label(ctx, "Marcar visibles")) {
-        for (int i = 0; i < m->n_items; i++)
-            if (m->items[i].cat == cat && m->items[i].accion != BS_ACT_NINGUNA)
-                m->items[i].seleccionado = 1;
+        for (int i = 0; i < m->n_items; i++) {
+            if (m->items[i].cat != cat || m->items[i].accion == BS_ACT_NINGUNA) continue;
+            if (cat == BS_CAT_PRIVACIDAD && ui->filtro > 0 &&
+                m->items[i].grupo != ui->filtro - 1) continue;
+            if (!coincide(&m->items[i], ui->busqueda)) continue;
+            m->items[i].seleccionado = 1;
+        }
     }
     nk_layout_row_push(ctx, 0.20f);
     if (nk_button_label(ctx, "Desmarcar")) {
@@ -667,7 +693,7 @@ static void tab_categoria(struct nk_context *ctx, bs_model *m, int tab, bs_ui *u
 static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 {
     if (nk_begin(ctx, "main", nk_rect(BS_SIDEBAR, BS_HEADER, BS_WIN_W - BS_SIDEBAR,
-                                      BS_WIN_H - BS_HEADER),
+                                      BS_WIN_H - BS_HEADER - 26),
                  NK_WINDOW_BACKGROUND)) {
         if (ui->tab == BS_TAB_RESUMEN)
             tab_resumen(ctx, m, ui);
@@ -677,11 +703,41 @@ static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
     nk_end(ctx);
 }
 
+static void panel_estado(struct nk_context *ctx, bs_model *m, bs_ui *ui)
+{
+    char izq[220], der[120];
+    int aplic = 0, sel = 0, malos = 0;
+
+    for (int i = 0; i < m->n_items; i++) {
+        if (m->items[i].accion != BS_ACT_NINGUNA) aplic++;
+        if (m->items[i].seleccionado) sel++;
+        if (m->items[i].riesgo >= BS_RIESGO_MODERADO) malos++;
+    }
+    snprintf(izq, sizeof(izq),
+             "%d componentes · %d a revisar · %d aplicables · %d marcados",
+             m->n_items, malos, aplic, sel);
+    snprintf(der, sizeof(der), "v%s · %s", bs_version(),
+             ui->perfil == 0 ? "conservador" : (ui->perfil == 1 ? "balanceado" : "agresivo"));
+
+    if (nk_begin(ctx, "estado", nk_rect(BS_SIDEBAR, BS_WIN_H - 26,
+                                        BS_WIN_W - BS_SIDEBAR, 26),
+                 NK_WINDOW_NO_SCROLLBAR | NK_WINDOW_BACKGROUND)) {
+        nk_layout_row_begin(ctx, NK_DYNAMIC, 18, 2);
+        nk_layout_row_push(ctx, 0.70f);
+        nk_label_colored(ctx, izq, NK_TEXT_LEFT, C_TEXT_DIM);
+        nk_layout_row_push(ctx, 0.30f);
+        nk_label_colored(ctx, der, NK_TEXT_RIGHT, C_TEXT_DIM);
+        nk_layout_row_end(ctx);
+    }
+    nk_end(ctx);
+}
+
 void ui_draw(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 {
     panel_header(ctx, m, ui);
     panel_sidebar(ctx, m, ui);
     panel_main(ctx, m, ui);
+    panel_estado(ctx, m, ui);
 }
 
 

@@ -781,12 +781,14 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     g_ui.tab = BS_TAB_RESUMEN;
     g_ui.perfil = 1;   /* balanceado por defecto */
     {
-        /* utilidad de pruebas: BS_TAB=0..5 abre directamente una pestana */
+        /* utilidad de pruebas: BS_TAB=0..N abre una pestana; BS_BUSCAR precarga el filtro */
         const char *t = getenv("BS_TAB");
+        const char *b = getenv("BS_BUSCAR");
         if (t) {
             int v = atoi(t);
             if (v >= 0 && v < BS_TAB_COUNT) g_ui.tab = v;
         }
+        if (b) snprintf(g_ui.busqueda, sizeof(g_ui.busqueda), "%s", b);
     }
     if (selftest_flag) {
         int fallos;

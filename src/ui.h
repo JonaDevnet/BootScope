@@ -21,7 +21,8 @@ typedef struct {
     int  pedir_recomendados;
     int  pedir_deshacer;
     int  perfil;            /* 0 conservador, 1 balanceado, 2 agresivo */
-    int  filtro;            /* 0 todos, 1 privacidad, 2 sistema, 3 explorador, 4 gaming */
+    int  filtro;            /* 0 todos, 1 privacidad, 2 sistema, 3 explorador, 4 gaming, 5 integraciones */
+    char busqueda[64];      /* filtro de texto de la tabla */
     char mensaje[256];
     int  mensaje_error;
 } bs_ui;
