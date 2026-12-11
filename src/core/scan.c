@@ -10,6 +10,7 @@
 #include "clean.h"
 #include "integrations.h"
 #include "dns_hosts.h"
+#include "backups.h"
 #include "../sys/sys.h"
 #include "../sys/util.h"
 #include <string.h>
@@ -67,6 +68,7 @@ void bs_scan(bs_model *m)
     asignar_impactos(m);
     checks_analyze(m);
     boot_history_actualizar(m);
+    backups_collect(m);
     score_compute(m);
 
     m->escaneado = 1;

@@ -215,7 +215,13 @@ static void ruta_respaldo(char *dst, size_t dstsz)
     GetLocalTime(&st);
     snprintf(fecha, sizeof(fecha), "%04d%02d%02d-%02d%02d%02d",
              st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
-    snprintf(dst, dstsz, "%s\\bootscope-backup-%s.txt", dir, fecha);
+    /* milisegundos + sufijo: dos cambios seguidos no deben pisar el respaldo */
+    snprintf(dst, dstsz, "%s\\bootscope-backup-%s-%03d.txt",
+             dir, fecha, (int)st.wMilliseconds);
+    for (int n = 1; n < 1000 && GetFileAttributesA(dst) != INVALID_FILE_ATTRIBUTES; n++) {
+        snprintf(dst, dstsz, "%s\\bootscope-backup-%s-%03d-%d.txt",
+                 dir, fecha, (int)st.wMilliseconds, n);
+    }
 }
 
 /* punto de restauracion best-effort (sfc.dll, sin dependencia de link) */
@@ -510,11 +516,43 @@ static int ultimo_respaldo(char *dst, size_t dstsz)
     return 1;
 }
 
-int actions_undo(char *msg, size_t msgsz)
+static int es_nombre_respaldo(const char *nombre)
+{
+    size_t n = nombre ? strlen(nombre) : 0;
+    return n > 21 && !strncmp(nombre, "bootscope-backup-", 17) &&
+           !strcmp(nombre + n - 4, ".txt");
+}
+
+static int resolver_respaldo(const char *ruta, char *dst, size_t dstsz)
+{
+    const char *base = ruta ? strrchr(ruta, '\\') : NULL;
+    char dir[MAX_PATH * 2];
+    wchar_t exe[MAX_PATH], *barra;
+
+    if (!ruta || !ruta[0] || !dst || !dstsz) return 0;
+    base = base ? base + 1 : ruta;
+    if (!es_nombre_respaldo(base)) return 0;
+
+    if (strchr(ruta, '\\') || strchr(ruta, '/')) {
+        snprintf(dst, dstsz, "%s", ruta);
+        return 1;
+    }
+    if (!GetModuleFileNameW(NULL, exe, MAX_PATH)) return 0;
+    barra = wcsrchr(exe, L'\\');
+    if (!barra) return 0;
+    *barra = 0;
+    bs_u8(exe, dir, sizeof(dir));
+    if (strlen(dir) + strlen(ruta) + 2 > dstsz) return 0;
+    snprintf(dst, dstsz, "%s\\%s", dir, ruta);
+    return 1;
+}
+
+int actions_undo_file(const char *ruta, char *msg, size_t msgsz)
 {
     FILE *f;
     char linea[2048];
     char hosts_backups[64][96];
+    char ruta_local[MAX_PATH * 2];
     int n_hosts_backups = 0;
     int ok = 0, total = 0;
 
@@ -522,15 +560,11 @@ int actions_undo(char *msg, size_t msgsz)
         snprintf(msg, msgsz, "Se necesitan privilegios de administrador");
         return -1;
     }
-    if (!g_ultimo_respaldo[0]) {
-        char auto_ruta[MAX_PATH * 2];
-        if (!ultimo_respaldo(auto_ruta, sizeof(auto_ruta))) {
-            snprintf(msg, msgsz, "No hay respaldos junto al .exe");
-            return 0;
-        }
-        snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", auto_ruta);
+    if (!resolver_respaldo(ruta, ruta_local, sizeof(ruta_local))) {
+        snprintf(msg, msgsz, "Respaldo invalido");
+        return 0;
     }
-    f = fopen(g_ultimo_respaldo, "rb");
+    f = fopen(ruta_local, "rb");
     if (!f) {
         snprintf(msg, msgsz, "No se pudo abrir el respaldo");
         return 0;
@@ -555,11 +589,29 @@ int actions_undo(char *msg, size_t msgsz)
     fclose(f);
     if (ok > 0 && ok == total) {
         /* respaldo consumido: evita revertir dos veces lo mismo */
-        DeleteFileA(g_ultimo_respaldo);
+        DeleteFileA(ruta_local);
         for (int i = 0; i < n_hosts_backups; i++)
             hosts_delete_snapshot(hosts_backups[i]);
-        g_ultimo_respaldo[0] = 0;
+        if (!strcmp(g_ultimo_respaldo, ruta_local))
+            g_ultimo_respaldo[0] = 0;
     }
     snprintf(msg, msgsz, "Revertidos %d de %d cambios", ok, total);
     return ok;
+}
+
+int actions_undo(char *msg, size_t msgsz)
+{
+    if (!bs_is_admin()) {
+        snprintf(msg, msgsz, "Se necesitan privilegios de administrador");
+        return -1;
+    }
+    if (!g_ultimo_respaldo[0]) {
+        char auto_ruta[MAX_PATH * 2];
+        if (!ultimo_respaldo(auto_ruta, sizeof(auto_ruta))) {
+            snprintf(msg, msgsz, "No hay respaldos junto al .exe");
+            return 0;
+        }
+        snprintf(g_ultimo_respaldo, sizeof(g_ultimo_respaldo), "%s", auto_ruta);
+    }
+    return actions_undo_file(g_ultimo_respaldo, msg, msgsz);
 }

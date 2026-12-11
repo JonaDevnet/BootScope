@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.16)
-project(BootScope VERSION 1.2.0 LANGUAGES C)
+project(BootScope VERSION 1.3.0 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -28,6 +28,7 @@ set(BS_SOURCES
     src/core/clean.c
     src/core/integrations.c
     src/core/dns_hosts.c
+    src/core/backups.c
 )
 
 add_executable(bootscope WIN32 ${BS_SOURCES})
@@ -70,6 +71,7 @@ if(BS_BUILD_TESTS)
         src/core/clean.c
         src/core/integrations.c
         src/core/dns_hosts.c
+        src/core/backups.c
         src/sys/util.c
         src/sys/tasks.c
         src/app.c
@@ -85,6 +87,7 @@ if(BS_BUILD_TESTS)
         src/core/clean.c
         src/core/integrations.c
         src/core/dns_hosts.c
+        src/core/backups.c
         src/sys/util.c
         src/sys/tasks.c
         src/app.c

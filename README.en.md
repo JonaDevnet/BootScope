@@ -10,7 +10,7 @@ BootScope measures where boot time goes, inventories services, startup entries,
 remote access and hardware, and explains every finding with measured data.
 Native Win32 UI (Nuklear over GDI).
 
-> Status: **v1.2.0 — redesigned interface with a guided flow.**
+> Status: **v1.3.0 — backup history and selective restore.**
 
 ## Download
 
@@ -20,7 +20,7 @@ show SmartScreen. Verify the hash before running, or build from source.
 
 ```powershell
 # Compare with SHA256SUMS.txt from the release
-Get-FileHash .\bootscope-v1.2.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.3.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 See [docs/release.md](docs/release.md) for the release process and signing
@@ -47,6 +47,7 @@ policy.
 | 1.0.0 | Stable release, CI with tests and SHA256 binaries | ✅ |
 | 1.1.0 | Change plan preview, `--dry-run` and more UI tests | ✅ |
 | 1.2.0 | UI redesign, clearer actions and guided flow | ✅ |
+| 1.3.0 | Backup history, selective restore and CLI | ✅ |
 
 ---
 
@@ -88,6 +89,8 @@ bootscope.exe --scan               :: console summary
 bootscope.exe --report out.json    :: JSON report (redacted by default)
 bootscope.exe --report out.json --no-redact
 bootscope.exe --apply-check priv.widgets --dry-run :: print plan without applying
+bootscope.exe --list-backups          :: backup history
+bootscope.exe --undo-backup <file>    :: restore a specific backup
 bootscope.exe --version
 ```
 
@@ -112,7 +115,10 @@ is highlighted.
    **only what is selected**. It writes a backup first and then verifies every
    change by re-reading the real state.
 4. **Undo change** reverts the latest backup from the session.
-5. **Export JSON** saves the redacted report next to the executable.
+5. **Backups (N)** opens the history: pick an earlier backup and confirm to
+   return to that state. Also available from the CLI with `--list-backups` and
+   `--undo-backup`.
+6. **Export JSON** saves the redacted report next to the executable.
 
 In **Network & remote**, each DNS option affects only the listed interface. The
 backup keeps the previous IPv4/IPv6 configuration, including profile servers
@@ -180,6 +186,7 @@ Diagnostic variables:
 - `BS_TAB=0..7` opens a specific tab.
 - `BS_BUSCAR=text` preloads the table search filter.
 - `BS_PLAN=1` opens the plan with recommended items selected (UI review).
+- `BS_RESPALDOS=1` opens the backup history (UI review).
 
 ### Disposable lab
 

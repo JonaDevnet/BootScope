@@ -10,7 +10,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v1.2.0 — interfaz rediseñada con flujo guiado.**
+> Estado: **v1.3.0 — historial de respaldos y restauración selectiva.**
 
 ## Descargar
 
@@ -21,7 +21,7 @@ querés, compilá desde el código fuente.
 
 ```powershell
 # Comparar con SHA256SUMS.txt de la release
-Get-FileHash .\bootscope-v1.2.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.3.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 El proceso de release y la política de firma están en
@@ -48,6 +48,7 @@ El proceso de release y la política de firma están en
 | 1.0.0 | Release estable, CI con pruebas y binarios con SHA256 | ✅ |
 | 1.1.0 | Plan de cambios previo, `--dry-run` y más pruebas de interfaz | ✅ |
 | 1.2.0 | Rediseño de interfaz, botones claros y flujo guiado | ✅ |
+| 1.3.0 | Historial de respaldos, restauración selectiva y CLI | ✅ |
 
 ---
 
@@ -89,6 +90,8 @@ bootscope.exe --scan               :: resumen por consola
 bootscope.exe --report salida.json :: reporte JSON (redactado por defecto)
 bootscope.exe --report salida.json --no-redact
 bootscope.exe --apply-check priv.widgets --dry-run :: plan sin aplicar
+bootscope.exe --list-backups          :: historial de respaldos
+bootscope.exe --undo-backup <archivo> :: restaura un respaldo concreto
 bootscope.exe --version
 ```
 
@@ -113,7 +116,10 @@ corresponde queda resaltado.
    **únicamente lo marcado**. Antes escribe un respaldo y después verifica cada
    cambio releyendo el estado real.
 4. **Deshacer cambio** revierte el último respaldo de la sesión.
-5. **Exportar JSON** guarda el reporte redactado junto al ejecutable.
+5. **Respaldos (N)** abre el historial: elegí un respaldo anterior y confirmá
+   para volver a ese estado. También existe por CLI con `--list-backups` y
+   `--undo-backup`.
+6. **Exportar JSON** guarda el reporte redactado junto al ejecutable.
 
 En **Red y remoto**, cada opción DNS afecta solo a la interfaz indicada. El
 respaldo conserva la configuración previa de IPv4/IPv6 (incluidos servidores de
@@ -180,6 +186,7 @@ Variables de diagnóstico:
 - `BS_TAB=0..7` abre directamente una pestaña.
 - `BS_BUSCAR=texto` precarga el buscador de la tabla.
 - `BS_PLAN=1` abre el plan con los recomendados marcados (para revisar la UI).
+- `BS_RESPALDOS=1` abre el historial de respaldos (para revisar la UI).
 
 ### Laboratorio descartable
 

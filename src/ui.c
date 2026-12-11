@@ -648,31 +648,42 @@ static void panel_header(struct nk_context *ctx, bs_model *m, bs_ui *ui)
                          NK_TEXT_RIGHT, m->admin ? C_OK : C_WARN);
         nk_layout_row_end(ctx);
 
-        nk_layout_row_begin(ctx, NK_DYNAMIC, 30, 5);
-        nk_layout_row_push(ctx, 0.18f);
+        nk_layout_row_begin(ctx, NK_DYNAMIC, 30, 6);
+        nk_layout_row_push(ctx, 0.15f);
         if (nk_button_label_styled(ctx, paso == 0 ? &BTN_PRIMARY : &BTN_SOFT,
-                                   "Escanear equipo") && !ui->ver_plan)
+                                   "Escanear equipo") &&
+            !ui->ver_plan && !ui->ver_respaldos)
             ui->pedir_escaneo = 1;
-        nk_layout_row_push(ctx, 0.20f);
+        nk_layout_row_push(ctx, 0.17f);
         snprintf(buf, sizeof(buf), "Marcar seguros (%d)", rec);
-        if (nk_button_label_styled(ctx, paso == 1 ? &BTN_PRIMARY : &BTN_SOFT, buf) && !ui->ver_plan)
+        if (nk_button_label_styled(ctx, paso == 1 ? &BTN_PRIMARY : &BTN_SOFT, buf) &&
+            !ui->ver_plan && !ui->ver_respaldos)
             ui->pedir_recomendados = 1;
-        nk_layout_row_push(ctx, 0.24f);
+        nk_layout_row_push(ctx, 0.20f);
         snprintf(buf, sizeof(buf), "Revisar y aplicar (%d)", sel);
         if (nk_button_label_styled(ctx, paso == 2 ? &BTN_PRIMARY : &BTN_SOFT, buf)) {
             if (sel > 0) {
                 ui->ver_plan = 1;
+                ui->ver_respaldos = 0;
             } else {
                 snprintf(ui->mensaje, sizeof(ui->mensaje),
                          "Primero marca cambios o usa Marcar seguros");
                 ui->mensaje_error = 1;
             }
         }
-        nk_layout_row_push(ctx, 0.18f);
-        if (nk_button_label_styled(ctx, &BTN_GHOST, "Deshacer cambio") && !ui->ver_plan)
+        nk_layout_row_push(ctx, 0.15f);
+        snprintf(buf, sizeof(buf), "Respaldos (%d)", m->n_backups);
+        if (nk_button_label_styled(ctx, &BTN_GHOST, buf) && !ui->ver_plan) {
+            ui->ver_respaldos = 1;
+            ui->confirmar_restaurar = 0;
+        }
+        nk_layout_row_push(ctx, 0.15f);
+        if (nk_button_label_styled(ctx, &BTN_GHOST, "Deshacer cambio") &&
+            !ui->ver_plan && !ui->ver_respaldos)
             ui->pedir_deshacer = 1;
-        nk_layout_row_push(ctx, 0.20f);
-        if (nk_button_label_styled(ctx, &BTN_GHOST, "Exportar JSON") && !ui->ver_plan)
+        nk_layout_row_push(ctx, 0.18f);
+        if (nk_button_label_styled(ctx, &BTN_GHOST, "Exportar JSON") &&
+            !ui->ver_plan && !ui->ver_respaldos)
             ui->pedir_exportar = 1;
         nk_layout_row_end(ctx);
 
@@ -1078,6 +1089,109 @@ static void panel_plan(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 }
 
 /* ------------------------------------------------------------------ */
+static void panel_respaldos(struct nk_context *ctx, bs_model *m, bs_ui *ui)
+{
+    char b1[240];
+    const bs_backup *sel = NULL;
+    int n = m->n_backups;
+
+    for (int i = 0; i < m->n_backups; i++)
+        if (!strcmp(m->backups[i].nombre, ui->respaldo_sel)) {
+            sel = &m->backups[i];
+            break;
+        }
+
+    if (!nk_popup_begin(ctx, NK_POPUP_STATIC, "Respaldos",
+                        NK_WINDOW_TITLE | NK_WINDOW_CLOSABLE | NK_WINDOW_BORDER |
+                        NK_WINDOW_NO_SCROLLBAR, nk_rect(26, 18, 980, 540))) {
+        ui->ver_respaldos = 0;
+        ui->confirmar_restaurar = 0;
+        return;
+    }
+
+    nk_layout_row_dynamic(ctx, 18, 1);
+    nk_label_colored(ctx, "Historial de respaldos guardados junto al ejecutable.",
+                     NK_TEXT_LEFT, C_TEXT);
+    nk_layout_row_dynamic(ctx, 16, 1);
+    nk_label_colored(ctx, "Restaurar uno deshace los cambios aplicados despues de ese respaldo.",
+                     NK_TEXT_LEFT, C_TEXT_DIM);
+
+    if (ui->confirmar_restaurar && sel) {
+        nk_layout_row_dynamic(ctx, 18, 1);
+        snprintf(b1, sizeof(b1), "¿Restaurar el respaldo del %s?", sel->fecha);
+        nk_label_colored(ctx, b1, NK_TEXT_LEFT, C_WARN);
+        nk_layout_row_dynamic(ctx, 16, 1);
+        nk_label_colored(ctx, "Se pide confirmacion; requiere administrador.",
+                         NK_TEXT_LEFT, C_TEXT_DIM);
+    }
+
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 20, 4);
+    nk_layout_row_push(ctx, 0.36f); nk_label_colored(ctx, "Fecha", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.16f); nk_label_colored(ctx, "Cambios", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.18f); nk_label_colored(ctx, "Tamano", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_push(ctx, 0.30f); nk_label_colored(ctx, "Accion", NK_TEXT_LEFT, C_TEXT_DIM);
+    nk_layout_row_end(ctx);
+
+    nk_layout_row_dynamic(ctx, 280, 1);
+    if (nk_group_begin(ctx, "respaldos_lista", 0)) {
+        if (!n) {
+            nk_layout_row_dynamic(ctx, 24, 1);
+            nk_label_colored(ctx, "No hay respaldos todavia. Se crean al aplicar cambios.",
+                             NK_TEXT_LEFT, C_TEXT_DIM);
+        }
+        for (int i = 0; i < n; i++) {
+            const bs_backup *bk = &m->backups[i];
+            nk_layout_row_begin(ctx, NK_DYNAMIC, 26, 4);
+            nk_layout_row_push(ctx, 0.36f);
+            nk_label(ctx, bk->fecha[0] ? bk->fecha : bk->nombre, NK_TEXT_LEFT);
+            nk_layout_row_push(ctx, 0.16f);
+            snprintf(b1, sizeof(b1), "%d%s", bk->cambios, bk->hosts ? " + HOSTS" : "");
+            nk_label_colored(ctx, b1, NK_TEXT_LEFT, C_TEXT_DIM);
+            nk_layout_row_push(ctx, 0.18f);
+            snprintf(b1, sizeof(b1), "%.1f KB", (double)bk->bytes / 1024.0);
+            nk_label_colored(ctx, b1, NK_TEXT_LEFT, C_TEXT_DIM);
+            nk_layout_row_push(ctx, 0.30f);
+            if (nk_button_label_styled(ctx, &BTN_SOFT, "Restaurar")) {
+                snprintf(ui->respaldo_sel, sizeof(ui->respaldo_sel), "%s", bk->nombre);
+                ui->confirmar_restaurar = 1;
+            }
+            nk_layout_row_end(ctx);
+        }
+        nk_group_end(ctx);
+    }
+
+    nk_layout_row_dynamic(ctx, 10, 1);
+    nk_spacing(ctx, 1);
+    nk_layout_row_begin(ctx, NK_DYNAMIC, 30, 3);
+    if (ui->confirmar_restaurar && sel) {
+        nk_layout_row_push(ctx, 0.32f);
+        if (nk_button_label_styled(ctx, &BTN_PRIMARY, "Si, restaurar")) {
+            nk_popup_close(ctx);
+            ui->ver_respaldos = 0;
+            ui->confirmar_restaurar = 0;
+            ui->pedir_restaurar = 1;
+        }
+        nk_layout_row_push(ctx, 0.24f);
+        if (nk_button_label_styled(ctx, &BTN_GHOST, "Cancelar"))
+            ui->confirmar_restaurar = 0;
+        nk_layout_row_push(ctx, 0.44f);
+        nk_label_colored(ctx, "Se deshacen los cambios posteriores.",
+                         NK_TEXT_RIGHT, C_TEXT_DIM);
+    } else {
+        nk_layout_row_push(ctx, 0.24f);
+        if (nk_button_label_styled(ctx, &BTN_GHOST, "Cerrar")) {
+            nk_popup_close(ctx);
+            ui->ver_respaldos = 0;
+        }
+        nk_layout_row_push(ctx, 0.76f);
+        nk_label_colored(ctx, "Elegi un respaldo de la lista para restaurarlo.",
+                         NK_TEXT_RIGHT, C_TEXT_DIM);
+    }
+    nk_layout_row_end(ctx);
+
+    nk_popup_end(ctx);
+}
+
 static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
 {
     window_bg(ctx, C_BG);
@@ -1091,6 +1205,8 @@ static void panel_main(struct nk_context *ctx, bs_model *m, bs_ui *ui)
             tab_categoria(ctx, m, ui->tab, ui);
         if (ui->ver_plan)
             panel_plan(ctx, m, ui);
+        else if (ui->ver_respaldos)
+            panel_respaldos(ctx, m, ui);
     }
     nk_end(ctx);
 }

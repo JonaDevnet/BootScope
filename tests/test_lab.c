@@ -1,4 +1,4 @@
-﻿/*
+/*
  * BootScope - prueba del motor de acciones para el laboratorio
  *
  * Crea objetos de prueba, aplica un cambio con el mismo motor que usa la app,
@@ -9,6 +9,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "../src/core/actions.h"
+#include "../src/core/backups.h"
 #include "../src/core/dns_hosts.h"
 #include "../src/sys/util.h"
 #include "../src/sys/sys.h"
@@ -179,7 +180,7 @@ static void probar_servicio(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[1/8] Servicio: Auto -> Manual -> Auto\n");
+    printf("\n[1/9] Servicio: Auto -> Manual -> Auto\n");
     if (!servicio_crear()) {
         fallo("crear servicio de prueba", "CreateService fallo (hace falta administrador)");
         return;
@@ -213,7 +214,7 @@ static void probar_autoinicio(void)
     char msg[256];
     int byte;
 
-    printf("\n[2/8] Autoinicio: deshabilitar -> habilitar\n");
+    printf("\n[2/9] Autoinicio: deshabilitar -> habilitar\n");
     if (!run_crear()) {
         fallo("crear valor Run de prueba", "no se pudo escribir HKCU");
         return;
@@ -252,7 +253,7 @@ static void probar_rdp(void)
     DWORD original = rdp_leer();
     char prev[8], msg[256];
 
-    printf("\n[3/8] RDP: habilitado -> bloqueado -> restaurado\n");
+    printf("\n[3/9] RDP: habilitado -> bloqueado -> restaurado\n");
     rdp_escribir(0);
     if (rdp_leer() == 0) ok("RDP habilitado como base");
     else fallo("RDP habilitado como base", "no se pudo poner en 0");
@@ -285,12 +286,98 @@ static void probar_respaldo(void)
 {
     const char *ruta = actions_last_backup();
 
-    printf("\n[8/8] Respaldo consumido tras deshacer\n");
+    printf("\n[8/9] Respaldo consumido tras deshacer\n");
     if (ruta && ruta[0]) {
         fallo("respaldo consumido al deshacer", "todavia queda una ruta activa");
     } else {
         ok("el respaldo se consumio al deshacer");
     }
+}
+
+static DWORD leer_dword_historial(const wchar_t *sub, const wchar_t *nombre)
+{
+    HKEY k;
+    DWORD v = 0xFFFFFFFF, tipo = 0, sz = sizeof(v);
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, sub, 0, KEY_READ, &k) != ERROR_SUCCESS)
+        return 0xFFFFFFFF;
+    if (RegQueryValueExW(k, nombre, NULL, &tipo, (LPBYTE)&v, &sz) != ERROR_SUCCESS)
+        v = 0xFFFFFFFF;
+    RegCloseKey(k);
+    return v;
+}
+
+static void probar_historial_respaldos(void)
+{
+    const wchar_t *sub = L"Software\\BootScopeLabHist";
+    bs_model m;
+    bs_item *it;
+    HKEY k;
+    DWORD v = 0, valor;
+    char msg[256];
+    char backup1[MAX_PATH] = "", backup2[MAX_PATH] = "";
+
+    printf("\n[9/9] Historial: restaurar un respaldo anterior\n");
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, sub, 0, NULL, 0, KEY_SET_VALUE, NULL, &k, NULL)
+            != ERROR_SUCCESS) {
+        fallo("crear clave de historial", "RegCreateKeyEx fallo");
+        return;
+    }
+    RegSetValueExW(k, L"TestValue", 0, REG_DWORD, (const BYTE *)&v, sizeof(v));
+    RegCloseKey(k);
+
+    bs_model_init(&m);
+    it = item_nuevo(&m, BS_ACT_REG_SET, BS_RIESGO_SEGURO,
+                    "HKCU|Software\\BootScopeLabHist|TestValue", "DWORD|0");
+    if (!it) { fallo("item historial 1", "sin memoria"); return; }
+    snprintf(it->nuevo, sizeof(it->nuevo), "DWORD|1");
+    if (actions_apply(&m, msg, sizeof(msg)) == 1)
+        ok("aplicar primer cambio");
+    else {
+        fallo("aplicar primer cambio", msg);
+        RegDeleteKeyW(HKEY_CURRENT_USER, sub);
+        return;
+    }
+    snprintf(backup1, sizeof(backup1), "%s", actions_last_backup());
+
+    bs_model_init(&m);
+    it = item_nuevo(&m, BS_ACT_REG_SET, BS_RIESGO_SEGURO,
+                    "HKCU|Software\\BootScopeLabHist|TestValue", "DWORD|1");
+    if (!it) { fallo("item historial 2", "sin memoria"); return; }
+    snprintf(it->nuevo, sizeof(it->nuevo), "DWORD|2");
+    if (actions_apply(&m, msg, sizeof(msg)) == 1)
+        ok("aplicar segundo cambio");
+    else {
+        fallo("aplicar segundo cambio", msg);
+        RegDeleteKeyW(HKEY_CURRENT_USER, sub);
+        return;
+    }
+    snprintf(backup2, sizeof(backup2), "%s", actions_last_backup());
+
+    valor = leer_dword_historial(sub, L"TestValue");
+    if (valor == 2) ok("estado actual: valor 2");
+    else fallo("estado actual: valor 2", "no coincide");
+
+    bs_model_init(&m);
+    backups_collect(&m);
+    if (m.n_backups >= 2) {
+        char buf[96];
+        snprintf(buf, sizeof(buf), "historial lista %d respaldos", m.n_backups);
+        ok(buf);
+    } else {
+        fallo("historial lista respaldos", "menos de 2 archivos");
+    }
+
+    if (backup1[0] && actions_undo_file(backup1, msg, sizeof(msg)) == 1)
+        ok("restaurar respaldo anterior");
+    else
+        fallo("restaurar respaldo anterior", msg);
+
+    valor = leer_dword_historial(sub, L"TestValue");
+    if (valor == 0) ok("verificado: volvio al valor 0 del respaldo");
+    else fallo("verificado: volvio al valor 0 del respaldo", "no revirtio");
+
+    RegDeleteKeyW(HKEY_CURRENT_USER, sub);
+    if (backup2[0]) DeleteFileA(backup2);
 }
 
 static void probar_registro(void)
@@ -303,7 +390,7 @@ static void probar_registro(void)
     char msg[256];
     int okk = 0;
 
-    printf("\n[4/8] Tweak de registro: DWORD 0 -> 1 -> 0\n");
+    printf("\n[4/9] Tweak de registro: DWORD 0 -> 1 -> 0\n");
 
     if (RegCreateKeyExW(HKEY_CURRENT_USER, L"Software\\BootScopeLab", 0, NULL, 0,
                         KEY_SET_VALUE, NULL, &k, NULL) != ERROR_SUCCESS) {
@@ -404,7 +491,7 @@ static void probar_tarea(void)
     bs_item *it;
     char msg[256];
 
-    printf("\n[5/8] Tarea programada: deshabilitar -> habilitar\n");
+    printf("\n[5/9] Tarea programada: deshabilitar -> habilitar\n");
     if (!tarea_crear()) {
         fallo("crear tarea de prueba", "schtasks /Create fallo");
         return;
@@ -453,7 +540,7 @@ static void probar_dns(void)
     bs_item *src = NULL, *alternativa = NULL, *it;
     char guid[96], provider[32], antes[1200], despues[1200], msg[256];
 
-    printf("\n[6/8] DNS: cambiar proveedor y restaurar por interfaz\n");
+    printf("\n[6/9] DNS: cambiar proveedor y restaurar por interfaz\n");
     bs_model_init(&g_dns_inventario);
     dns_collect(&g_dns_inventario);
     for (int i = 0; i < g_dns_inventario.n_items; i++) {
@@ -531,7 +618,7 @@ static void probar_hosts(void)
     DWORD written = 0;
     unsigned long long antes, despues;
 
-    printf("\n[7/8] HOSTS: copia byte a byte y restauración\n");
+    printf("\n[7/9] HOSTS: copia byte a byte y restauración\n");
     n = GetSystemDirectoryW(path, MAX_PATH);
     if (!n || n + 25 >= MAX_PATH) {
         fallo("resolver archivo HOSTS", "ruta no disponible");
@@ -606,6 +693,7 @@ int main(void)
     probar_dns();
     probar_hosts();
     probar_respaldo();
+    probar_historial_respaldos();
 
     printf("\nRESULTADO: %s (%d pruebas, %d fallos)\n",
            fallos ? "FALLO" : "PASS", pruebas, fallos);

@@ -4,6 +4,24 @@ Todos los cambios relevantes de BootScope. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [SemVer](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-11
+
+### Añadido
+
+- **Historial de respaldos**: lista los `bootscope-backup-*.txt` junto al
+  ejecutable con fecha, cantidad de cambios y tamaño.
+- Botón **Respaldos (N)** en la barra superior, con modal para elegir un
+  respaldo anterior y restaurarlo con confirmación.
+- CLI `--list-backups` y `--undo-backup <archivo>` para soporte y automatización.
+- Se puede restaurar un respaldo sin depender de que sea el último.
+- Prueba de laboratorio `[9/9]`: aplica dos cambios, restaura el respaldo
+  anterior y verifica que el valor vuelva al estado original.
+
+### Corregido
+
+- `build-mingw.bat` ahora falla si `test_actions.exe` o `test_lab.exe` no
+  compilan, en vez de continuar con un aviso.
+
 ## [1.2.0] - 2026-12-11
 
 ### Añadido
@@ -179,6 +197,7 @@ release y checksums.
 
 - Esqueleto Win32 + Nuklear, build con MinGW/CMake y licencia MIT.
 
+[1.3.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.3.0
 [1.2.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.2.0
 [1.1.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.1.0
 [1.0.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.0.0

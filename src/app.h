@@ -23,6 +23,7 @@
 #define BS_MAX_DIMMS     8
 #define BS_MAX_HIST     60
 #define BS_MAX_IMPACTOS 32
+#define BS_MAX_BACKUPS  64
 
 /* Categorias visibles en la UI */
 typedef enum {
@@ -124,6 +125,15 @@ typedef struct {
     double    total_s;
 } bs_boot_reg;
 
+/* respaldo de cambios guardado junto al ejecutable */
+typedef struct {
+    char      nombre[96];
+    char      fecha[24];
+    int       cambios;
+    int       hosts;
+    long long bytes;
+} bs_backup;
+
 /* impacto medido de una app/driver/servicio durante el arranque (eventos 101/102/103) */
 typedef struct {
     int    tipo;            /* 1 app, 2 driver, 3 servicio */
@@ -207,6 +217,9 @@ typedef struct {
     bs_impacto  impactos[BS_MAX_IMPACTOS];
     int         n_impactos;
     int         reboot_pendiente;
+
+    bs_backup   backups[BS_MAX_BACKUPS];
+    int         n_backups;
 
     bs_item  items[BS_MAX_ITEMS];
     int      n_items;

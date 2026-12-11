@@ -20,6 +20,7 @@
 #include "core/scan.h"
 #include "core/checks.h"
 #include "core/actions.h"
+#include "core/backups.h"
 #include "sys/util.h"
 
 #define BS_WIN_W 1280
@@ -298,6 +299,26 @@ static void procesar_ui(void)
         g_ui.mensaje_error = 0;
         cambios = 1;
     }
+    if (g_ui.pedir_restaurar) {
+        char msg[256];
+        g_ui.pedir_restaurar = 0;
+        if (!g_model.admin) {
+            snprintf(g_ui.mensaje, sizeof(g_ui.mensaje),
+                     "Se necesita administrador: relanzando...");
+            g_ui.mensaje_error = 0;
+            relanzar_admin();
+            PostQuitMessage(0);
+            return;
+        }
+        actions_undo_file(g_ui.respaldo_sel, msg, sizeof(msg));
+        bs_scan(&g_model);
+        g_ui.fila_sel = 0;
+        g_ui.ver_respaldos = 0;
+        g_ui.confirmar_restaurar = 0;
+        snprintf(g_ui.mensaje, sizeof(g_ui.mensaje), "%s", msg);
+        g_ui.mensaje_error = 0;
+        cambios = 1;
+    }
     if (cambios)
         InvalidateRect(g_hwnd, NULL, FALSE);
 }
@@ -372,8 +393,11 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         break;
     }
 
-    if (msg == WM_KEYDOWN && wp == VK_ESCAPE && g_ui.ver_plan) {
+    if (msg == WM_KEYDOWN && wp == VK_ESCAPE &&
+        (g_ui.ver_plan || g_ui.ver_respaldos)) {
         g_ui.ver_plan = 0;
+        g_ui.ver_respaldos = 0;
+        g_ui.confirmar_restaurar = 0;
         InvalidateRect(hwnd, NULL, FALSE);
         return 0;
     }
@@ -399,7 +423,9 @@ static int modo_consola(int argc, wchar_t **argv)
     int i;
     const wchar_t *report = NULL;
     const wchar_t *apply_id = NULL;
+    const wchar_t *undo_backup = NULL;
     int scan = 0, salir = 0, redact = 1, undo = 0, auto_yes = 0, dry_run = 0;
+    int list_backups = 0;
 
     for (i = 1; i < argc; i++) {
         if (!wcscmp(argv[i], L"--help") || !wcscmp(argv[i], L"-h")) {
@@ -412,6 +438,8 @@ static int modo_consola(int argc, wchar_t **argv)
             printf("  --yes                   no pedir confirmacion al aplicar (automatizacion)\n");
             printf("  --dry-run               con --apply-check: muestra el plan sin aplicar\n");
             printf("  --undo-last             revierte el respaldo mas reciente\n");
+            printf("  --list-backups          lista los respaldos junto al .exe\n");
+            printf("  --undo-backup <archivo> restaura un respaldo concreto\n");
             printf("  --no-redact             no oculta IPs ni datos del equipo en el JSON\n");
             printf("  --version               version\n");
             printf("  --help                  esta ayuda\n\n");
@@ -435,6 +463,11 @@ static int modo_consola(int argc, wchar_t **argv)
         if (!wcscmp(argv[i], L"--undo-last")) { salir = 1; undo = 1; }
         if (!wcscmp(argv[i], L"--yes")) auto_yes = 1;
         if (!wcscmp(argv[i], L"--dry-run")) { salir = 1; dry_run = 1; }
+        if (!wcscmp(argv[i], L"--list-backups")) { salir = 1; list_backups = 1; }
+        if (!wcscmp(argv[i], L"--undo-backup")) {
+            salir = 1;
+            undo_backup = (i + 1 < argc && argv[i + 1][0] != L'-') ? argv[++i] : L"";
+        }
         if (!wcscmp(argv[i], L"--no-redact")) redact = 0;
     }
 
@@ -444,6 +477,28 @@ static int modo_consola(int argc, wchar_t **argv)
         consola();
         bs_scan(&m);
 
+        if (list_backups) {
+            printf("Respaldos junto al .exe:\n");
+            if (!m.n_backups) printf("  (ninguno)\n");
+            for (int k = 0; k < m.n_backups; k++) {
+                const bs_backup *b = &m.backups[k];
+                printf("  %-19s  %3d cambios  %7.1f KB  %s\n",
+                       b->fecha, b->cambios, (double)b->bytes / 1024.0, b->nombre);
+            }
+            return 1;
+        }
+        if (undo_backup) {
+            char nombre[300], msg[256];
+            int r;
+            if (!undo_backup[0]) {
+                printf("--undo-backup requiere un archivo\n");
+                return 1;
+            }
+            bs_u8(undo_backup, nombre, sizeof(nombre));
+            r = actions_undo_file(nombre, msg, sizeof(msg));
+            printf("undo-backup: %d  %s\n", r, msg);
+            return 1;
+        }
         if (undo || apply_id) {
             char msg[256];
             int r;
@@ -679,7 +734,7 @@ static int selftest(void)
         if (rec == 0) {
             st_log("SKIP: Recomendados (no hay items recomendados en este equipo)\n");
         } else {
-            frame_clic(374, 62);
+            frame_clic(317, 62);
             if (g_ui.pedir_recomendados) {
                 procesar_ui();
                 if (contar_seleccionados() > 0)
@@ -698,7 +753,7 @@ static int selftest(void)
             st_log("SKIP: plan (sin seleccion)\n");
         } else {
             g_ui.ver_plan = 0;
-            frame_clic(657, 62);
+            frame_clic(556, 62);
             if (!g_ui.ver_plan) {
                 st_log("FAIL: Aplicar no abrio el plan\n");
                 fallos++;
@@ -707,7 +762,7 @@ static int selftest(void)
                 fallos++;
             } else {
                 st_log("OK: Aplicar abre el plan y Cancelar lo cierra\n");
-                frame_clic(657, 62);
+                frame_clic(556, 62);
                 g_ui.pedir_aplicar = 0;
                 if (g_ui.ver_plan) {
                     frame_clic(755, 603);
@@ -720,6 +775,20 @@ static int selftest(void)
                     g_ui.pedir_aplicar = 0;
                 }
             }
+        }
+    }
+
+    /* 4c) Respaldos abre el historial */
+    {
+        g_ui.ver_respaldos = 0;
+        frame_clic(782, 62);
+        if (g_ui.ver_respaldos) {
+            st_log("OK: Respaldos abre el historial\n");
+            g_ui.ver_respaldos = 0;
+            g_ui.confirmar_restaurar = 0;
+        } else {
+            st_log("FAIL: Respaldos no abrio el historial\n");
+            fallos++;
         }
     }
 
@@ -744,7 +813,7 @@ static int selftest(void)
     g_ui.pedir_escaneo = 0;
     g_ui.pedir_recomendados = 0;
     g_ui.pedir_aplicar = 0;
-    frame_clic(128, 62);
+    frame_clic(109, 62);
     if (g_ui.pedir_escaneo) {
         procesar_ui();
         aplicar_noaction();
@@ -753,7 +822,7 @@ static int selftest(void)
 
     /* 7) boton Exportar */
     g_ui.pedir_exportar = 0;
-    frame_clic(1173, 62);
+    frame_clic(1171, 62);
     if (g_ui.pedir_exportar) {
         procesar_ui();
         st_log("OK: Exportar (%s)\n", g_ui.mensaje);
@@ -938,6 +1007,8 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
                 g_model.items[i].seleccionado = 1;
         g_ui.ver_plan = 1;
     }
+    if (getenv("BS_RESPALDOS"))
+        g_ui.ver_respaldos = 1;
 
     ShowWindow(hwnd, show);
     SetForegroundWindow(hwnd);

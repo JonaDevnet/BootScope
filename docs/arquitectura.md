@@ -18,6 +18,7 @@ src/
 ├─ core/
 │   ├─ scan.c    orquesta el escaneo completo
 │   ├─ dns_hosts.c DNS por interfaz y edición de HOSTS con respaldo
+│   ├─ backups.c historial de respaldos junto al ejecutable
 │   ├─ checks.c  convierte mediciones en hallazgos
 │   ├─ score.c   puntaje por categoría
 │   ├─ report.c  export JSON con redacción
