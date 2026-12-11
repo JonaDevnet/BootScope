@@ -10,7 +10,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v1.1.0 — plan de cambios previo antes de aplicar.**
+> Estado: **v1.2.0 — interfaz rediseñada con flujo guiado.**
 
 ## Descargar
 
@@ -21,7 +21,7 @@ querés, compilá desde el código fuente.
 
 ```powershell
 # Comparar con SHA256SUMS.txt de la release
-Get-FileHash .\bootscope-v1.1.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.2.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 El proceso de release y la política de firma están en
@@ -47,6 +47,7 @@ El proceso de release y la política de firma están en
 | 0.13.0 | DNS por interfaz y editor de HOSTS con respaldo/restauración | ✅ |
 | 1.0.0 | Release estable, CI con pruebas y binarios con SHA256 | ✅ |
 | 1.1.0 | Plan de cambios previo, `--dry-run` y más pruebas de interfaz | ✅ |
+| 1.2.0 | Rediseño de interfaz, botones claros y flujo guiado | ✅ |
 
 ---
 
@@ -98,16 +99,21 @@ datos del equipo salvo que se pida lo contrario.
 
 La app tiene tres momentos: **medir → marcar → aplicar**.
 
-1. **Escanear** (arriba a la izquierda): analiza el equipo y arma el inventario.
-2. **Marcar**: hacé clic sobre el **nombre de una fila** o sobre su casilla. Las
-   filas con `-` no se pueden cambiar (son de Windows o solo informativas) y la
-   columna **"Al aplicar"** dice exactamente qué va a pasar: *pasar a Manual*,
-   *deshabilitar*, *quitar del inicio*, *bloquear RDP* o *solo aviso*.
-3. **Aplicar (N)** abre el **plan de cambios**: una lista de lo marcado con la
-   acción, el riesgo y el antes/después. Recién al confirmar ejecuta
+La barra superior muestra el flujo completo:
+**1 Analizar → 2 Elegir → 3 Revisar → 4 Confirmar**. El botón del paso que
+corresponde queda resaltado.
+
+1. **Escanear equipo**: analiza el equipo y arma el inventario.
+2. **Marcar seguros (N)**: marca lo que la app considera recomendado según el
+   perfil. También podés marcar a mano haciendo clic sobre el **nombre de una
+   fila** o su casilla. Las filas con `-` no se pueden cambiar (son de Windows o
+   solo informativas) y la columna **"Acción"** dice exactamente qué va a pasar.
+3. **Revisar y aplicar (N)** abre el **plan de cambios**: una lista de lo marcado
+   con la acción, el riesgo y el antes/después. Recién al confirmar ejecuta
    **únicamente lo marcado**. Antes escribe un respaldo y después verifica cada
    cambio releyendo el estado real.
-4. **Deshacer** revierte el último respaldo de la sesión.
+4. **Deshacer cambio** revierte el último respaldo de la sesión.
+5. **Exportar JSON** guarda el reporte redactado junto al ejecutable.
 
 En **Red y remoto**, cada opción DNS afecta solo a la interfaz indicada. El
 respaldo conserva la configuración previa de IPv4/IPv6 (incluidos servidores de
@@ -117,7 +123,7 @@ crea una copia byte a byte junto al ejecutable y luego abre Notepad; *Deshacer*
 restaura esa copia. Una VPN, DNS-over-HTTPS o una directiva de Windows puede
 prevalecer sobre el DNS de una interfaz.
 
-**Recomendados (N)** no aplica nada: solo **marca** los ítems que la app
+**Marcar seguros (N)** no aplica nada: solo **marca** los ítems que la app
 considera seguros de cambiar, según el perfil de la barra lateral.
 
 | Perfil | Qué marca |
@@ -173,6 +179,7 @@ Variables de diagnóstico:
   `%TEMP%\bootscope-input.log`.
 - `BS_TAB=0..7` abre directamente una pestaña.
 - `BS_BUSCAR=texto` precarga el buscador de la tabla.
+- `BS_PLAN=1` abre el plan con los recomendados marcados (para revisar la UI).
 
 ### Laboratorio descartable
 

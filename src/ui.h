@@ -29,6 +29,7 @@ typedef struct {
 } bs_ui;
 
 void ui_init_style(struct nk_context *ctx);
+void ui_set_fonts(const struct nk_user_font *medium, const struct nk_user_font *large);
 void ui_draw(struct nk_context *ctx, bs_model *m, bs_ui *ui);
 
 #endif /* BS_UI_H */

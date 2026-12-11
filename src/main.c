@@ -1,4 +1,4 @@
-﻿/*
+/*
  * BootScope - entrada Win32 y CLI
  * Copyright (c) 2026 Jonathan Rinaldi (JonaDevnet)
  * SPDX-License-Identifier: MIT
@@ -27,6 +27,8 @@
 
 static struct nk_context *g_ctx;
 static GdiFont            *g_font;
+static GdiFont            *g_font_md;
+static GdiFont            *g_font_lg;
 static bs_model            g_model;
 static bs_ui               g_ui;
 static HDC                 g_dc;
@@ -565,6 +567,14 @@ static int contar_accionables(void)
     return n;
 }
 
+static int coincide_prueba(const bs_item *it, const char *q)
+{
+    return bs_ci_contains(it->titulo, q) ||
+           bs_ci_contains(it->detalle, q) ||
+           bs_ci_contains(it->target, q) ||
+           bs_ci_contains(it->check_id, q);
+}
+
 /* BS_NOACTION=1: simula un entorno sin items accionables (tipo sandbox limpio) */
 static void aplicar_noaction(void)
 {
@@ -612,7 +622,7 @@ static int selftest(void)
 
     /* 1) las 6 pestanas deben poder seleccionarse con un clic */
     memset(vistos, 0, sizeof(vistos));
-    for (y = 100; y <= 430; y += 2) {
+    for (y = 100; y <= 470; y += 2) {
         frame_clic(60, y);
         if (g_ui.tab >= 0 && g_ui.tab < BS_TAB_COUNT) vistos[g_ui.tab] = 1;
     }
@@ -637,8 +647,8 @@ static int selftest(void)
         if (contar_accionables() == 0) {
             st_log("SKIP: checkbox (entorno sin items accionables)\n");
         } else {
-            for (y = 150; y <= 600 && !encontrado; y += 4) {
-                frame_clic(222, y);
+            for (y = 250; y <= 600 && !encontrado; y += 4) {
+                frame_clic(270, y);
                 if (contar_seleccionados() > 0) encontrado = 1;
             }
             if (encontrado) st_log("OK: checkbox selecciona\n");
@@ -650,7 +660,7 @@ static int selftest(void)
     {
         int abierto = 0;
         g_ui.fila_sel = 0;
-        for (y = 150; y <= 230 && !abierto; y += 2) {
+        for (y = 250; y <= 450 && !abierto; y += 2) {
             frame_clic(420, y);
             if (g_ui.fila_sel != 0) abierto = 1;
         }
@@ -669,7 +679,7 @@ static int selftest(void)
         if (rec == 0) {
             st_log("SKIP: Recomendados (no hay items recomendados en este equipo)\n");
         } else {
-            frame_clic(280, 55);
+            frame_clic(374, 62);
             if (g_ui.pedir_recomendados) {
                 procesar_ui();
                 if (contar_seleccionados() > 0)
@@ -688,15 +698,27 @@ static int selftest(void)
             st_log("SKIP: plan (sin seleccion)\n");
         } else {
             g_ui.ver_plan = 0;
-            frame_clic(461, 55);
+            frame_clic(657, 62);
             if (!g_ui.ver_plan) {
                 st_log("FAIL: Aplicar no abrio el plan\n");
                 fallos++;
-            } else if (frame_clic(345, 608), g_ui.ver_plan) {
+            } else if (frame_clic(384, 603), g_ui.ver_plan) {
                 st_log("FAIL: Cancelar no cerro el plan\n");
                 fallos++;
             } else {
                 st_log("OK: Aplicar abre el plan y Cancelar lo cierra\n");
+                frame_clic(657, 62);
+                g_ui.pedir_aplicar = 0;
+                if (g_ui.ver_plan) {
+                    frame_clic(755, 603);
+                    if (!g_ui.ver_plan && g_ui.pedir_aplicar)
+                        st_log("OK: Confirmar arma la aplicacion\n");
+                    else {
+                        st_log("FAIL: Confirmar no armo la aplicacion\n");
+                        fallos++;
+                    }
+                    g_ui.pedir_aplicar = 0;
+                }
             }
         }
     }
@@ -704,7 +726,7 @@ static int selftest(void)
     /* 5) selector de perfil */
     {
         int vistos_p[3] = { 0, 0, 0 };
-        for (y = 560; y <= 760; y += 4) {
+        for (y = 560; y <= 790; y += 4) {
             frame_clic(60, y);
             if (g_ui.perfil >= 0 && g_ui.perfil < 3) vistos_p[g_ui.perfil] = 1;
         }
@@ -720,7 +742,9 @@ static int selftest(void)
 
     /* 6) boton Escanear */
     g_ui.pedir_escaneo = 0;
-    frame_clic(100, 55);
+    g_ui.pedir_recomendados = 0;
+    g_ui.pedir_aplicar = 0;
+    frame_clic(128, 62);
     if (g_ui.pedir_escaneo) {
         procesar_ui();
         aplicar_noaction();
@@ -729,7 +753,7 @@ static int selftest(void)
 
     /* 7) boton Exportar */
     g_ui.pedir_exportar = 0;
-    frame_clic(850, 55);
+    frame_clic(1173, 62);
     if (g_ui.pedir_exportar) {
         procesar_ui();
         st_log("OK: Exportar (%s)\n", g_ui.mensaje);
@@ -748,13 +772,49 @@ static int selftest(void)
             st_log("SKIP: Marcar visibles (sin items accionables)\n");
             ok = 1;
         } else {
-            for (y = 430; y <= 560 && !ok; y += 4) {
-                frame_clic(315, y);
+            for (y = 560; y <= 700 && !ok; y += 4) {
+                frame_clic(356, y);
                 if (contar_seleccionados() == total_cat) ok = 1;
             }
             if (ok) st_log("OK: Marcar visibles (%d items)\n", total_cat);
             else { st_log("FAIL: Marcar visibles no selecciono los %d\n", total_cat); fallos++; }
         }
+    }
+
+    /* 8b) buscador: Marcar visibles respeta el texto filtrado */
+    {
+        int total = 0, match = 0, ok = 0;
+        g_ui.tab = BS_TAB_RESUMEN + 1 + BS_CAT_PRIVACIDAD;
+        g_ui.filtro = 0;
+        snprintf(g_ui.busqueda, sizeof(g_ui.busqueda), "telemetria");
+        for (int i = 0; i < g_model.n_items; i++) {
+            if (g_model.items[i].cat != BS_CAT_PRIVACIDAD ||
+                g_model.items[i].accion == BS_ACT_NINGUNA) continue;
+            total++;
+            if (coincide_prueba(&g_model.items[i], "telemetria")) match++;
+        }
+        for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
+        frame_clic(60, 0);
+        if (match == 0) {
+            st_log("SKIP: buscador (sin coincidencias)\n");
+        } else {
+            for (y = 560; y <= 700 && !ok; y += 4) {
+                frame_clic(356, y);
+                if (contar_seleccionados() == match) ok = 1;
+            }
+            if (ok && match < total)
+                st_log("OK: buscador filtra y Marcar visibles respeta %d de %d\n", match, total);
+            else {
+                st_log("FAIL: buscador/Marcar visibles (%d de %d, marcados=%d)\n",
+                       match, total, contar_seleccionados());
+                fallos++;
+            }
+        }
+        g_ui.busqueda[0] = 0;
+        g_ui.filtro = 0;
+        for (int i = 0; i < g_model.n_items; i++) g_model.items[i].seleccionado = 0;
+        g_ui.tab = tab_prueba;
+        frame_clic(60, 0);
     }
 
     /* 9) clic en una fila (no en el checkbox) tambien marca */
@@ -766,7 +826,7 @@ static int selftest(void)
         if (contar_accionables() == 0) {
             st_log("SKIP: clic en la fila (entorno sin items accionables)\n");
         } else {
-            for (y = 150; y <= 600 && despues == 0; y += 4) {
+            for (y = 250; y <= 600 && despues == 0; y += 4) {
                 frame_clic(400, y);
                 despues = contar_seleccionados();
             }
@@ -835,7 +895,11 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
                     "BootScope", MB_ICONERROR);
         return 1;
     }
+    g_font_md = nk_gdifont_create("Segoe UI", 18);
+    g_font_lg = nk_gdifont_create("Segoe UI", 24);
     g_ctx = nk_gdi_init(g_font, g_dc, BS_WIN_W, BS_WIN_H);
+    ui_set_fonts(nk_gdifont_user_font(g_font_md),
+                 nk_gdifont_user_font(g_font_lg));
     ui_init_style(g_ctx);
 
     bs_model_init(&g_model);
@@ -857,6 +921,8 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
         ShowWindow(hwnd, SW_HIDE);
         fallos = selftest();
         nk_gdi_shutdown();
+        if (g_font_md) nk_gdifont_del(g_font_md);
+        if (g_font_lg) nk_gdifont_del(g_font_lg);
         nk_gdifont_del(g_font);
         ReleaseDC(hwnd, g_dc);
         DestroyWindow(hwnd);
@@ -864,6 +930,14 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     }
     bs_scan(&g_model);
     snprintf(g_ui.mensaje, sizeof(g_ui.mensaje), "%d componentes analizados", g_model.n_items);
+
+    /* utilidad de pruebas: BS_PLAN=1 abre el plan con los recomendados marcados */
+    if (getenv("BS_PLAN")) {
+        for (int i = 0; i < g_model.n_items; i++)
+            if (g_model.items[i].recomendado && g_model.items[i].accion != BS_ACT_NINGUNA)
+                g_model.items[i].seleccionado = 1;
+        g_ui.ver_plan = 1;
+    }
 
     ShowWindow(hwnd, show);
     SetForegroundWindow(hwnd);
@@ -875,6 +949,8 @@ int WINAPI WinMain(HINSTANCE hinst, HINSTANCE prev, LPSTR cmdline, int show)
     }
 
     nk_gdi_shutdown();
+    if (g_font_md) nk_gdifont_del(g_font_md);
+    if (g_font_lg) nk_gdifont_del(g_font_lg);
     nk_gdifont_del(g_font);
     ReleaseDC(hwnd, g_dc);
     return 0;

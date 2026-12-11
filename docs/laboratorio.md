@@ -36,7 +36,7 @@ powershell -ExecutionPolicy Bypass -File lab\leer-resultados.ps1
 | 1 | Reporte inicial (`--report antes.json`) | JSON válido, admin = true |
 | 2 | Motor: servicio, autoinicio, RDP, registro, tarea, DNS* y HOSTS | cambios aplicados y revertidos |
 | 3 | Catálogo: aplicar, verificar y deshacer tweaks | el valor original vuelve |
-| 4 | Test de interfaz (`--selftest`) | 8 pestañas, 0 fallos |
+| 4 | Test de interfaz (`--selftest`) | 8 pestañas, plan, buscador y 0 fallos |
 | 5 | Reporte final (`--report despues.json`) | JSON válido |
 
 En el motor, la prueba DNS elige un proveedor en una interfaz virtual y exige

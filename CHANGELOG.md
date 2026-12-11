@@ -4,6 +4,27 @@ Todos los cambios relevantes de BootScope. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-11
+
+### Añadido
+
+- Rediseño completo de la interfaz: paleta oscura moderna, tarjetas, jerarquía
+  tipográfica, botones primarios/secundarios y barra de estado.
+- Flujo guiado visible: **1 Analizar → 2 Elegir → 3 Revisar → 4 Confirmar**.
+  El botón del paso actual queda resaltado.
+- Botones con verbos claros: **Escanear equipo**, **Marcar seguros**,
+  **Revisar y aplicar**, **Deshacer cambio** y **Exportar JSON**.
+- `BS_PLAN=1` para abrir el plan con los recomendados marcados.
+- El `--selftest` ahora también comprueba el buscador y el botón de confirmación
+  del plan.
+
+### Cambiado
+
+- El panel lateral muestra el estado por categoría con puntos de color y ya no
+  duplica el pie de licencia (se movió a la barra inferior).
+- Los perfiles se llaman **Perfil de Marcar seguros**.
+- Las tarjetas de resumen y el modal del plan se ajustaron para evitar recortes.
+
 ## [1.1.0] - 2026-12-03
 
 ### Añadido
@@ -158,6 +179,7 @@ release y checksums.
 
 - Esqueleto Win32 + Nuklear, build con MinGW/CMake y licencia MIT.
 
+[1.2.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.2.0
 [1.1.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.1.0
 [1.0.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.0.0
 [0.13.0]: https://github.com/JonaDevnet/BootScope/compare/v0.12.0...v0.13.0

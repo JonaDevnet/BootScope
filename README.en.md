@@ -10,7 +10,7 @@ BootScope measures where boot time goes, inventories services, startup entries,
 remote access and hardware, and explains every finding with measured data.
 Native Win32 UI (Nuklear over GDI).
 
-> Status: **v1.1.0 — review the change plan before applying.**
+> Status: **v1.2.0 — redesigned interface with a guided flow.**
 
 ## Download
 
@@ -20,7 +20,7 @@ show SmartScreen. Verify the hash before running, or build from source.
 
 ```powershell
 # Compare with SHA256SUMS.txt from the release
-Get-FileHash .\bootscope-v1.1.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.2.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 See [docs/release.md](docs/release.md) for the release process and signing
@@ -46,6 +46,7 @@ policy.
 | 0.13.0 | Per-interface DNS and HOSTS editor with backup/restore | ✅ |
 | 1.0.0 | Stable release, CI with tests and SHA256 binaries | ✅ |
 | 1.1.0 | Change plan preview, `--dry-run` and more UI tests | ✅ |
+| 1.2.0 | UI redesign, clearer actions and guided flow | ✅ |
 
 ---
 
@@ -97,16 +98,21 @@ data unless you explicitly opt out.
 
 The app follows **measure → select → apply**.
 
-1. **Scan** (top left): analyzes the machine and builds the inventory.
-2. **Select**: click a **row name** or its checkbox. Rows with `-` cannot be
-   changed (Windows-owned or informational), and the **"On apply"** column says
-   exactly what will happen: *set to Manual*, *disable*, *remove from startup*,
-   *block RDP* or *info only*.
-3. **Apply (N)** opens the **change plan**: a list of selected items with the
-   action, risk and before/after. Only after you confirm does it run **only what
-   is selected**. It writes a backup first and then verifies every change by
-   re-reading the real state.
-4. **Undo** reverts the latest backup from the session.
+The top bar shows the full flow:
+**1 Analyze → 2 Choose → 3 Review → 4 Confirm**. The button for the next step
+is highlighted.
+
+1. **Scan machine**: analyzes the machine and builds the inventory.
+2. **Mark safe (N)**: selects what the app recommends for the current profile.
+   You can also select manually by clicking a **row name** or its checkbox. Rows
+   with `-` cannot be changed (Windows-owned or informational), and the
+   **"Action"** column says exactly what will happen.
+3. **Review & apply (N)** opens the **change plan**: a list of selected items
+   with the action, risk and before/after. Only after you confirm does it run
+   **only what is selected**. It writes a backup first and then verifies every
+   change by re-reading the real state.
+4. **Undo change** reverts the latest backup from the session.
+5. **Export JSON** saves the redacted report next to the executable.
 
 In **Network & remote**, each DNS option affects only the listed interface. The
 backup keeps the previous IPv4/IPv6 configuration, including profile servers
@@ -115,7 +121,7 @@ available. **Edit HOSTS** creates a byte-for-byte copy beside the executable and
 opens Notepad; *Undo* restores that copy. A VPN, DNS-over-HTTPS or a Windows
 policy may override an interface's DNS.
 
-**Recommended (N)** applies nothing: it only **selects** the items the app
+**Mark safe (N)** applies nothing: it only **selects** the items the app
 considers safe, according to the sidebar profile.
 
 | Profile | What it selects |
@@ -173,6 +179,7 @@ Diagnostic variables:
   `%TEMP%\bootscope-input.log`.
 - `BS_TAB=0..7` opens a specific tab.
 - `BS_BUSCAR=text` preloads the table search filter.
+- `BS_PLAN=1` opens the plan with recommended items selected (UI review).
 
 ### Disposable lab
 

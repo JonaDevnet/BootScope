@@ -29,6 +29,7 @@ NK_API void nk_gdi_set_dc(HDC dc);
 NK_API GdiFont* nk_gdifont_create(const char *name, int size);
 NK_API void nk_gdifont_del(GdiFont *font);
 NK_API void nk_gdi_set_font(GdiFont *font);
+NK_API struct nk_user_font* nk_gdifont_user_font(GdiFont *font);
 
 #endif
 
@@ -553,6 +554,15 @@ nk_gdi_blit(HDC dc)
 
 }
 
+static float nk_gdifont_get_text_width(nk_handle handle, float height,
+                                       const char *text, int len);
+
+struct nk_user_font*
+nk_gdifont_user_font(GdiFont *font)
+{
+    return font ? &font->nk : NULL;
+}
+
 GdiFont*
 nk_gdifont_create(const char *name, int size)
 {
@@ -565,6 +575,9 @@ nk_gdifont_create(const char *name, int size)
     SelectObject(font->dc, font->handle);
     GetTextMetricsW(font->dc, &metric);
     font->height = metric.tmHeight;
+    font->nk.userdata = nk_handle_ptr(font);
+    font->nk.height = (float)font->height;
+    font->nk.width = nk_gdifont_get_text_width;
     return font;
 }
 
