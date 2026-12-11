@@ -10,7 +10,7 @@ BootScope measures where boot time goes, inventories services, startup entries,
 remote access and hardware, and explains every finding with measured data.
 Native Win32 UI (Nuklear over GDI).
 
-> Status: **v1.3.0 — backup history and selective restore.**
+> Status: **v1.4.0 — modern Windows 11 tweaks and more privacy.**
 
 ## Download
 
@@ -20,7 +20,7 @@ show SmartScreen. Verify the hash before running, or build from source.
 
 ```powershell
 # Compare with SHA256SUMS.txt from the release
-Get-FileHash .\bootscope-v1.3.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.4.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 See [docs/release.md](docs/release.md) for the release process and signing
@@ -48,6 +48,7 @@ policy.
 | 1.1.0 | Change plan preview, `--dry-run` and more UI tests | ✅ |
 | 1.2.0 | UI redesign, clearer actions and guided flow | ✅ |
 | 1.3.0 | Backup history, selective restore and CLI | ✅ |
+| 1.4.0 | Recall, ads, web search and taskbar icons | ✅ |
 
 ---
 
@@ -59,7 +60,7 @@ policy.
 | **Services** | Every Automatic-start service with state, type, delayed start and path. Third-party services can be set to Manual; Windows and security services are blocked. |
 | **Startup** | `Run`/`RunOnce` keys (HKCU/HKLM/32-bit), Startup folders, real state from `StartupApproved`, and **scheduled tasks** with boot/logon triggers (disable and revert). |
 | **Network & remote** | Listening ports, established connections, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect and Remote Assistance. On active interfaces you can pick automatic DNS, Cloudflare, Google or Quad9 for IPv4/IPv6 (Windows 10 2004+); a byte-for-byte HOSTS copy is created before opening the editor. Both changes can be undone. |
-| **Tweaks** | 34 entries in 5 filterable groups: **Privacy** (Cortana, Copilot, history, telemetry), **System** (registry backup, SysMain, printing), **Explorer** (extensions, menus, Quick Access), **Gaming** (DVR, capture, Xbox services) and **Integrations** (Take ownership, Open with CMD). See [docs/tweaks.md](docs/tweaks.md). |
+| **Tweaks** | 42 entries in 5 filterable groups: **Privacy** (Cortana, Copilot, Recall, history, ads, web search, telemetry), **System** (registry backup, SysMain, printing), **Explorer** (extensions, menus, Quick Access, ads, Widgets/Chat icons), **Gaming** (DVR, capture, Xbox services) and **Integrations** (Take ownership, Open with CMD). See [docs/tweaks.md](docs/tweaks.md). |
 | **Cleanup** | Size of user/Windows temp files, Update cache, crash dumps and Recycle Bin. Applied with confirmation (the only **non-reversible** part) and reports MB freed. |
 | **Hardware** | BIOS and board via SMBIOS, RAM modules (size, speed, mismatch) and disks with size, bus, media and NVMe SMART health. |
 

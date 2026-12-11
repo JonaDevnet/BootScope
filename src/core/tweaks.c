@@ -93,7 +93,33 @@ static const tweak_reg CATALOGO[] = {
     { "priv.errores", "Desactivar informes de errores",
       "Windows deja de enviar reportes de fallos a Microsoft.",
       0, L"SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting", L"Disabled",
-      0, 1, NULL, BS_RIESGO_SEGURO, 1 },
+      0, 1, NULL, BS_RIESGO_SEGURO, 1, 0 },
+
+    { "priv.recall", "Desactivar Windows Recall",
+      "Politica oficial DisableAIDataAnalysis: no guarda capturas para Recall. "
+      "Si ya habia capturas, Windows las elimina. Reversible.",
+      0, L"SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", L"DisableAIDataAnalysis",
+      0, 1, NULL, BS_RIESGO_MODERADO, 1, 0 },
+
+    { "priv.bing.start", "Quitar busqueda web del Inicio",
+      "El menu Inicio busca solo en el equipo, sin resultados de Bing.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Search", L"BingSearchEnabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 0 },
+
+    { "priv.search.highlights", "Quitar destacados de la busqueda",
+      "La caja de busqueda deja de mostrar imagenes y sugerencias diarias.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", L"IsDynamicSearchBoxEnabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 0 },
+
+    { "priv.ads.settings", "Quitar sugerencias de Configuracion",
+      "Configuracion deja de mostrar contenido y apps sugeridas.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", L"SubscribedContent-338393Enabled",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 0 },
+
+    { "priv.feedback", "Silenciar pedidos de opinion",
+      "Windows deja de pedir comentarios con frecuencia.",
+      1, L"Software\\Microsoft\\Siuf\\Rules", L"NumberOfSIUFInPeriod",
+      0, 0, NULL, BS_RIESGO_SEGURO, 0, 0 },
 
     /* ---------- sistema ---------- */
     { "sys.backup.registro", "Activar respaldo del registro",
@@ -137,6 +163,21 @@ static const tweak_reg CATALOGO[] = {
       "Reduce el espacio entre elementos para ver mas filas.",
       1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"UseCompactMode",
       0, 1, NULL, BS_RIESGO_SEGURO, 0, 2 },
+
+    { "exp.ads.explorer", "Quitar anuncios del Explorador",
+      "El Explorador deja de mostrar avisos y sugerencias de sincronizacion.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"ShowSyncProviderNotifications",
+      0, 0, NULL, BS_RIESGO_SEGURO, 1, 2 },
+
+    { "exp.widgets.taskbar", "Ocultar icono de Widgets",
+      "Quita el boton de Widgets de la barra de tareas. Reversible.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"TaskbarDa",
+      0, 0, NULL, BS_RIESGO_SEGURO, 0, 2 },
+
+    { "exp.chat.taskbar", "Ocultar icono de Chat",
+      "Quita el boton de Chat/Teams de la barra de tareas. Reversible.",
+      1, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", L"TaskbarMn",
+      0, 0, NULL, BS_RIESGO_SEGURO, 0, 2 },
 
     /* ---------- gaming ---------- */
     { "game.dvr", "Desactivar Game DVR",

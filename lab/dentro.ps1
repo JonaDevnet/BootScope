@@ -109,6 +109,22 @@ LogCat ("  despues:   " + (Get-Service DiagTrack).StartType)
 CorrerApp '--undo-last' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
 LogCat ("  restaurado:" + (Get-Service DiagTrack).StartType)
 
+LogCat "== priv.recall (HKLM, politica) =="
+$claveRecall = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI'
+LogCat ("  antes:     " + (ValorReg $claveRecall 'DisableAIDataAnalysis'))
+CorrerApp '--apply-check priv.recall' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  despues:   " + (ValorReg $claveRecall 'DisableAIDataAnalysis'))
+CorrerApp '--undo-last' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  restaurado:" + (ValorReg $claveRecall 'DisableAIDataAnalysis'))
+
+LogCat "== exp.ads.explorer (HKCU, Explorador) =="
+$claveExp = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+LogCat ("  antes:     " + (ValorReg $claveExp 'ShowSyncProviderNotifications'))
+CorrerApp '--apply-check exp.ads.explorer' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  despues:   " + (ValorReg $claveExp 'ShowSyncProviderNotifications'))
+CorrerApp '--undo-last' | Where-Object { $_ } | ForEach-Object { LogCat "  $_" }
+LogCat ("  restaurado:" + (ValorReg $claveExp 'ShowSyncProviderNotifications'))
+
 LogCat "== clean.wintemp (limpieza, no reversible) =="
 $rutaTemp = 'C:\Windows\Temp'
 $archivo = Join-Path $rutaTemp 'bootscope-lab.bin'

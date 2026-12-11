@@ -8,7 +8,7 @@ Cada fila es una entrada del catálogo (`src/core/tweaks.c`). Todos son
 
 ## Privacidad y telemetría
 
-_El catálogo completo (32 entradas) está en `src/core/tweaks.c`; acá van las de cada grupo._
+_El catálogo completo (40 entradas) está en `src/core/tweaks.c`; acá van las de cada grupo._
 
 ### Privacidad
 
@@ -28,6 +28,11 @@ _El catálogo completo (32 entradas) está en `src/core/tweaks.c`; acá van las 
 | `priv.office.telemetria` | Sin telemetría de Office | `HKLM\...\ClientTelemetry\SendTelemetry=3` | seguro |
 | `priv.publicidad` | Sin ID de publicidad | `HKLM\...\AdvertisingInfo\DisabledByGroupPolicy=1` | seguro |
 | `priv.errores` | Sin informes de errores | `HKLM\...\Windows Error Reporting\Disabled=1` | seguro |
+| `priv.recall` | Sin capturas para Windows Recall (24H2+) | `HKLM\...\WindowsAI\DisableAIDataAnalysis=1` | moderado |
+| `priv.bing.start` | Inicio sin resultados web de Bing | `HKCU\...\Search\BingSearchEnabled=0` | seguro |
+| `priv.search.highlights` | Sin destacados en la búsqueda | `HKCU\...\SearchSettings\IsDynamicSearchBoxEnabled=0` | seguro |
+| `priv.ads.settings` | Configuración sin sugerencias | `HKCU\...\ContentDeliveryManager\SubscribedContent-338393Enabled=0` | seguro |
+| `priv.feedback` | Sin pedidos de opinión frecuentes | `HKCU\...\Siuf\Rules\NumberOfSIUFInPeriod=0` | seguro |
 | `priv.svc.diagtrack` | Deshabilita el servicio DiagTrack | servicio `DiagTrack` | moderado |
 | `priv.svc.dmwappush` | Deshabilita WAP push | servicio `dmwappushservice` | moderado |
 
@@ -51,6 +56,9 @@ _El catálogo completo (32 entradas) está en `src/core/tweaks.c`; acá van las 
 | `exp.transparencia` | Desactiva la transparencia | `HKCU\...\Personalize\EnableTransparency=0` | seguro |
 | `exp.reloj.segundos` | Reloj con segundos | `HKCU\...\Advanced\ShowSecondsInSystemClock=1` | seguro |
 | `exp.compacto` | Modo compacto del Explorador | `HKCU\...\Advanced\UseCompactMode=1` | seguro |
+| `exp.ads.explorer` | Sin anuncios ni avisos de sincronización | `HKCU\...\Advanced\ShowSyncProviderNotifications=0` | seguro |
+| `exp.widgets.taskbar` | Oculta el icono de Widgets | `HKCU\...\Advanced\TaskbarDa=0` | seguro |
+| `exp.chat.taskbar` | Oculta el icono de Chat/Teams | `HKCU\...\Advanced\TaskbarMn=0` | seguro |
 
 ### Gaming
 
@@ -92,6 +100,10 @@ registro (49 en un equipo típico). Se pueden deshabilitar y revertir:
 
 Los tweaks **no afectan el puntaje**: son preferencias opcionales, no problemas
 de arranque.
+
+`priv.recall` solo tiene efecto en Windows 11 24H2 o posterior. En versiones
+anteriores la clave es inocua y se puede deshacer igual. Recall puede borrar
+capturas existentes al activar la política, por eso figura como **moderado**.
 
 ## Cómo agregar uno
 

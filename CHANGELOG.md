@@ -4,6 +4,23 @@ Todos los cambios relevantes de BootScope. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el proyecto usa
 [SemVer](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-12-11
+
+### Añadido
+
+- **8 ajustes modernos** con el mismo motor reversible:
+  - `priv.recall`: desactiva las capturas de Windows Recall (24H2+).
+  - `priv.bing.start`: quita los resultados web de Bing en Inicio.
+  - `priv.search.highlights`: quita los destacados de la búsqueda.
+  - `priv.ads.settings`: quita sugerencias de Configuración.
+  - `priv.feedback`: silencia los pedidos de opinión.
+  - `exp.ads.explorer`: quita anuncios/avisos del Explorador.
+  - `exp.widgets.taskbar`: oculta el icono de Widgets.
+  - `exp.chat.taskbar`: oculta el icono de Chat/Teams.
+- El catálogo pasa a **42 entradas** (40 tweaks + 2 integraciones).
+- Pruebas de laboratorio para `priv.recall` y `exp.ads.explorer` con
+  aplicar → verificar → deshacer.
+
 ## [1.3.0] - 2026-12-11
 
 ### Añadido
@@ -197,6 +214,7 @@ release y checksums.
 
 - Esqueleto Win32 + Nuklear, build con MinGW/CMake y licencia MIT.
 
+[1.4.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.4.0
 [1.3.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.3.0
 [1.2.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.2.0
 [1.1.0]: https://github.com/JonaDevnet/BootScope/releases/tag/v1.1.0

@@ -10,7 +10,7 @@ BootScope mide dónde se va el tiempo cuando encendés la PC, inventaría servic
 autoinicios, accesos remotos y hardware, y explica cada hallazgo con datos
 medidos. Interfaz nativa Win32 (Nuklear sobre GDI)
 
-> Estado: **v1.3.0 — historial de respaldos y restauración selectiva.**
+> Estado: **v1.4.0 — ajustes modernos de Windows 11 y más privacidad.**
 
 ## Descargar
 
@@ -21,7 +21,7 @@ querés, compilá desde el código fuente.
 
 ```powershell
 # Comparar con SHA256SUMS.txt de la release
-Get-FileHash .\bootscope-v1.3.0-mingw-x64.exe -Algorithm SHA256
+Get-FileHash .\bootscope-v1.4.0-mingw-x64.exe -Algorithm SHA256
 ```
 
 El proceso de release y la política de firma están en
@@ -49,6 +49,7 @@ El proceso de release y la política de firma están en
 | 1.1.0 | Plan de cambios previo, `--dry-run` y más pruebas de interfaz | ✅ |
 | 1.2.0 | Rediseño de interfaz, botones claros y flujo guiado | ✅ |
 | 1.3.0 | Historial de respaldos, restauración selectiva y CLI | ✅ |
+| 1.4.0 | Recall, anuncios, búsqueda web e iconos de la barra | ✅ |
 
 ---
 
@@ -60,7 +61,7 @@ El proceso de release y la política de firma están en
 | **Servicios** | Todos los servicios en inicio Automático con estado, tipo, retraso y ruta. Los de terceros se pueden pasar a Manual; los de Windows y los de seguridad quedan bloqueados. |
 | **Inicio** | Claves `Run`/`RunOnce` (HKCU/HKLM/32 bits), carpetas Inicio, estado real según `StartupApproved` y **tareas programadas** con disparador de boot/logon (se pueden deshabilitar y revertir). |
 | **Red y remoto** | Puertos en escucha, conexiones establecidas, RDP, Chrome Remote Desktop, TeamViewer/AnyDesk/RustDesk/VNC/ScreenConnect y Asistencia remota. En interfaces activas permite elegir DNS automático, Cloudflare, Google o Quad9 para IPv4/IPv6 (Windows 10 2004+); crea una copia de HOSTS antes de abrir el editor. Ambos cambios se pueden deshacer. |
-| **Ajustes** | 34 entradas en 5 grupos filtrables: **Privacidad** (Cortana, Copilot, historial, telemetría), **Sistema** (backup del registro, SysMain, impresión), **Explorador** (extensiones, menús, Acceso rápido), **Gaming** (DVR, captura, servicios Xbox) e **Integraciones** (Tomar posesión, Abrir con CMD). Ver [docs/tweaks.md](docs/tweaks.md). |
+| **Ajustes** | 42 entradas en 5 grupos filtrables: **Privacidad** (Cortana, Copilot, Recall, historial, anuncios, búsqueda web, telemetría), **Sistema** (backup del registro, SysMain, impresión), **Explorador** (extensiones, menús, Acceso rápido, anuncios, iconos Widgets/Chat), **Gaming** (DVR, captura, servicios Xbox) e **Integraciones** (Tomar posesión, Abrir con CMD). Ver [docs/tweaks.md](docs/tweaks.md). |
 | **Limpieza** | Tamaño de temporales de usuario y Windows, caché de Update, volcados y papelera. Se aplica con confirmación (es la única parte **no reversible**) y reporta los MB liberados. |
 | **Hardware** | BIOS y placa por SMBIOS, módulos de RAM (tamaño, velocidad, disparidad) y discos con tamaño, bus, medio y salud SMART NVMe. |
 
